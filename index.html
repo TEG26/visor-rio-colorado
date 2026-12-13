@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avance de obra 3D — Dúplex Río Colorado</title>
+<meta name="claude:search" content="Visor 3D de avance físico de obra de un complejo de dúplex. Se carga el porcentaje de avance de cada ítem de la estructura (bases, columnas, vigas, losas, muros, estructura metálica) y los elementos ejecutados pasan de transparentes a color sólido. Tiene capas que se prenden y apagan y permite marcar elementos sueltos con un clic. Similar a un modelo BIM 4D liviano.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121614);--ink:light-dark(#14201c,#e8efe9);--mut:light-dark(#5d6b66,#9aa8a2);--line:light-dark(#dfe5e2,#2a332f);--top:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--panel:light-dark(#f6f8f7,#181e1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--top);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font:700 22px/1.1 "Inter Tight",sans-serif;margin:0;flex:1 1 260px}
+header h1 small{display:block;font:500 13px Inter,sans-serif;color:var(--lime);opacity:.85;margin-top:3px}
+.kpi{display:flex;align-items:baseline;gap:8px}
+.kpi b{font:700 26px/1 "Inter Tight",sans-serif;color:var(--lime)}
+.kpi span{font-size:13px;color:#cfe3da;max-width:9em;line-height:1.2}
+#gbar{height:6px;background:#0b5c50;flex:1 1 100%;border-radius:3px;overflow:hidden}
+#gbar i{display:block;height:100%;background:var(--lime);width:0;transition:width .4s}
+</style>
+<header>
+  <h1>Avance de obra — Dúplex Río Colorado<small>Estructura CYPECAD · arquitectura completa desde SketchUp</small></h1>
+  <div class="kpi"><b id="gpct">–</b><span>estructura (por volumen)</span></div><div class="kpi"><b id="mpct">–</b><span>mampostería (por volumen)</span></div><div class="kpi"><b id="cpct">–</b><span>cubierta (por chapas)</span></div><div class="kpi"><b id="apct">–</b><span>terminaciones (por elementos)</span></div>
+  <div id="gbar"><i></i></div>
+</header>
+
+<style>
+#cutbar{position:absolute;right:12px;top:62px;width:300px;max-width:calc(100% - 24px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px #0002}
+#cutbar[hidden]{display:none}
+#cutbar .r{display:flex;justify-content:space-between;font-size:13px}
+#cutbar b{color:var(--coral)}
+#cutbar input{width:100%;accent-color:#ff6f59;height:30px}
+#cutbar .pr{display:flex;gap:6px}
+#cutbar .pr button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:34px;cursor:pointer;font-size:13px}
+@media(max-width:900px){#cutbar{left:8px;right:8px;top:auto;width:auto;bottom:62px}}
+</style>
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+#view{position:relative;min-height:0;background:light-dark(#eef2f0,#0e1211)}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.tools{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+.tools button[aria-pressed=true]{background:var(--top);color:#fff;border-color:var(--top)}
+.legend{position:absolute;left:12px;right:12px;bottom:12px;width:max-content;max-width:calc(100% - 24px);font-size:12px!important;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#pop{position:absolute;right:12px;top:12px;width:260px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 6px 24px #0002;display:none}
+#pop h3{margin:0 0 4px;font:700 16px "Inter Tight",sans-serif}
+#pop p{margin:0 0 10px;color:var(--mut);font-size:13px}
+#pop .b{display:flex;gap:6px;flex-wrap:wrap}
+#pop button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer;font-size:13px}
+#pop button.on{background:var(--top);color:#fff;border-color:var(--top)}
+#pop .x{position:absolute;right:6px;top:4px;border:0;background:none;font-size:20px;min-height:0;padding:4px 8px}
+@media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr;grid-template-rows:62vh auto}}
+</style>
+<main>
+<div id="view">
+  <div id="load"><div style="max-width:330px;padding:16px;text-align:center;line-height:1.45">Cargando modelo…<br><br><small style="opacity:.75">Si este mensaje no cambia en unos segundos, la vista previa de esta app no puede abrir el visor 3D. En iPhone, la vista previa de WhatsApp o Archivos no ejecuta el visor: abrí este link en Safari. En Android, abrí el archivo con Chrome.</small></div></div>
+  <div class="tools">
+    <button id="tArq" aria-pressed="true">Arquitectura: visible</button>
+    <button id="tPend" aria-pressed="true">Pendiente: transparente</button>
+    <button id="tCut" aria-pressed="false">Corte</button>
+    <button id="tFit">Encuadrar</button>
+  </div>
+  <div id="cutbar" hidden><div class="r"><span>Corte horizontal</span><b id="cutv">+1,20 m</b></div><input type="range" id="cut" min="-2" max="9" step="0.05" value="1.2" aria-label="Altura del plano de corte"><div class="pr"><button data-h="-0.6">Fund.</button><button data-h="1.2">PB</button><button data-h="4.0">PA</button><button data-h="6.4">Techo</button></div></div>
+  <div class="legend"><span><i style="background:#c9d3cf;opacity:.6"></i>Pendiente</span><span><i style="background:#7d858b"></i>Hormigón ejecutado</span><span><i style="background:#b4583c"></i>Mampostería ejecutada</span><span><i style="background:#2f5d8a"></i>Metálica ejecutada</span><span><i style="background:#afaca7"></i>Chapa colocada</span><span><i style="background:linear-gradient(90deg,#dcd6cc,#bcbcbc,#ddc8bb)"></i>Terminaciones (colores SketchUp)</span></div>
+  <div id="pop"><button class="x" id="popX" aria-label="Cerrar">×</button><h3 id="popT"></h3><p id="popD"></p>
+    <div class="b"><button data-s="auto">Según % del ítem</button><button data-s="hecho">Ejecutado</button><button data-s="pend">Pendiente</button></div></div>
+</div>
+
+
+<style>
+#sheetT{display:none}
+@media(max-width:900px){
+ html,body{height:100%;overflow:hidden}
+ body{height:100dvh}
+ header{padding:8px 12px;gap:6px}
+ header h1{font-size:16px;flex:1 1 100%}
+ header h1 small{display:none}
+ header .kpi{flex:1 1 22%;flex-direction:column;align-items:flex-start;gap:0}
+ .kpi b{font-size:17px!important}
+ .kpi span{font-size:10px;max-width:none;line-height:1.15}
+ #gbar{height:4px}
+ main{display:block;position:relative;flex:1;min-height:0}
+ #view{position:absolute;inset:0}
+ .tools{left:8px;right:8px;top:8px;flex-wrap:nowrap;overflow-x:auto}
+ .tools{gap:4px}
+ .tools button{padding:6px 8px;min-height:36px;font-size:12px;white-space:nowrap;flex:none}
+ .legend{display:none}
+ #pop{left:8px;right:8px;width:auto;top:auto;bottom:64px}
+ aside#sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0003;transform:translateY(calc(100% - 52px));transition:transform .25s;padding:0 14px 24px;overflow:auto;z-index:5}
+ aside#sheet.open{transform:none}
+ #sheetT{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;width:calc(100% + 28px);margin:0 -14px 8px;padding:0 16px;height:52px;border:0;background:var(--panel);font:600 15px Inter,sans-serif;cursor:pointer;border-radius:16px 16px 0 0}
+ #sheetT span{flex:1;text-align:left}
+ #sheetT b{font-weight:600;color:var(--mut);font-size:13px}
+ #sheetT i{font-style:normal;transition:transform .25s}
+ aside#sheet.open #sheetT i{transform:rotate(180deg)}
+ aside#sheet h2{display:none}
+ .it input[type=range]{height:34px}
+}
+</style>
+<style>
+aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px 24px}
+aside h2{font:700 17px "Inter Tight",sans-serif;margin:2px 0 2px}
+aside .note{color:var(--mut);font-size:13px;margin:0 0 12px}
+.it{border-bottom:1px solid var(--line);padding:10px 0}
+.it .r1{display:flex;align-items:center;gap:8px}
+.it .eye{width:34px;height:34px;border:1px solid var(--line);border-radius:7px;background:var(--bg);cursor:pointer;flex:none;font-size:15px;line-height:1}
+.it .eye[aria-pressed=false]{opacity:.4}
+.it .nm{flex:1;font-weight:600;font-size:14px;line-height:1.25}
+.it .nm small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.it input[type=number]{width:64px;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px;text-align:right}
+.it .r2{display:flex;align-items:center;gap:10px;margin-top:6px}
+.it input[type=range]{flex:1;accent-color:#00463c;height:28px}
+.it .real{font-size:12px;color:var(--mut);width:7.5em;text-align:right}
+#st{font-size:12px;color:var(--mut);margin-top:12px}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<aside id="sheet">
+  <button id="sheetT" aria-expanded="false"><span>Avance por ítem</span><b id="sheetK"></b><i>▲</i></button>
+  <h2>Avance por ítem</h2>
+  <p class="note">Cargá el % de cada ítem: los elementos se ponen sólidos en orden de obra. Tocá un elemento en el 3D para marcarlo a mano.</p>
+  <div id="items"></div>
+  <div id="st">Conectando…</div>
+</aside>
+</main>
+
+<script>
+try{document.getElementById('load').textContent='Cargando modelo…'}catch(_){}
+window.__fail=function(m){var l=document.getElementById('load');if(l)l.innerHTML='<div style="max-width:340px;padding:16px;text-align:center;line-height:1.4">'+m+'</div>'};
+window.addEventListener('error',function(e){window.__fail('No se pudo abrir el visor en esta app.<br><br>Abrilo con <b>Safari</b> (iPhone) o <b>Chrome</b> (Android).<br><small style="opacity:.6">'+String(e.message||'').replace(/[<>&]/g,'')+'</small>')});
+(function(){try{var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))throw 0}catch(_){setTimeout(function(){window.__fail('Esta app no permite ver modelos 3D.<br><br>Abrilo con <b>Safari</b> (iPhone) o <b>Chrome</b> (Android).')},0)}})();
+setTimeout(function(){var l=document.getElementById('load');if(l&&l.textContent==='Cargando modelo…')window.__fail('El modelo está tardando demasiado.<br><br>Si estás en la vista previa de WhatsApp o Archivos, abrilo con <b>Safari</b> (iPhone) o <b>Chrome</b> (Android).')},25000);
+</script>
+<script src="three-bundle.js"></script>
+<script>
+{
+const {THREE,GLTFLoader,OrbitControls}=window.__T;
+const ITEMS=[
+ ['bases','Bases de fundación','Fundación','h'],['troncos','Troncos de columna','Fundación','h'],['vfund','Vigas de fundación','+0.20','h'],
+ ['colpb','Columnas planta baja','+0.20 a +2.70','h'],['muropb','Muros portantes PB','LCH 18×19×33 (CYPE)','m'],['v290','Vigas nivel +2.90','Entrepiso','h'],
+ ['l290','Losas nivel +2.90','h = 17 cm','h'],['mepb','Mampostería exterior PB','Paños entre columnas','m'],['mipb','Mampostería interior PB','Tabiques','m'],
+ ['colpa','Columnas planta alta','+2.90 a +5.40','h'],['muropa','Muros portantes PA','LCH 18×19×33 (CYPE)','m'],
+ ['v560','Vigas nivel +5.60','Encadenado superior','h'],['colsup','Columnas sobre +5.60','Tramos hasta cumbrera','h'],['v700','Vigas nivel +7.00','','h'],
+ ['l700','Losas nivel +7.00','h = 15 cm','h'],['mepa','Mampostería exterior PA','Paños entre columnas','m'],['mipa','Mampostería interior PA','Tabiques','m'],
+ ['mesup','Parapetos y tímpanos','Muros sobre +5.60','m'],['metal','Estructura metálica de techo','Perfiles CF-180 / CF-120 · A36','s'],['chapas','Chapas de cubierta','Fajas de 1,10 m sobre correas','c'],
+ ['escal','Escaleras','Por unidad','a'],['cielpb','Cielorrasos PB','Por unidad','a'],['cielpa','Cielorrasos PA','Por unidad','a'],
+ ['pisopb','Pisos PB','Por unidad','a'],['pisopa','Pisos PA','Por unidad','a'],['umbr','Umbrales y antepechos','Granito','a'],
+ ['vent','Ventanas','Carpintería de aluminio','a'],['puert','Puertas','','a'],['herr','Herrería','Pérgolas, rejas y portones','a'],
+ ['cerco','Cercos y medianeras','Frente y fondos','a'],['solext','Solados exteriores y parquización','Veredas, patios, césped','a'],['otros','Remates y otros','','a'],
+ ['pintI','Pintura interior','Colores del SketchUp','p'],['pintE','Pintura exterior','Colores del SketchUp','p']];
+const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xafaca7,a:0xffffff,p:0xffffff}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xc9d6dc,a:0xd2d6d4,p:0xe8dccb};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const $=id=>document.getElementById(id);
+
+// state
+const pct={}, ovr={}; ITEMS.forEach(i=>pct[i[0]]=0);
+const vis={}; ITEMS.forEach(i=>vis[i[0]]=true);
+let pendMode=0; const PM=['transparente','sólido','oculto']; let showPend=true, arqMode=1; const ARQ=['apagada','transparente','sólida'];
+
+// three
+const view=$('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,0.1,500);
+const ctl=new OrbitControls(cam,renderer.domElement); ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a9690,1.15));
+const sun=new THREE.DirectionalLight(0xffffff,1.5); sun.position.set(20,30,25); scene.add(sun);
+let needs=true; ctl.addEventListener('change',()=>needs=true);
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();needs=true}
+new ResizeObserver(resize).observe(view);
+function bg(){const d=matchMedia('(prefers-color-scheme: dark)').matches,t=document.documentElement.dataset.theme;scene.background=new THREE.Color((t==='dark'||(!t&&d))?0x0e1211:0xeef2f0);needs=true}
+bg(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
+new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+(function loop(){requestAnimationFrame(loop);ctl.update();if(needs){renderer.render(scene,cam);needs=false}})();
+
+const mats={};
+const ghost=new THREE.MeshStandardMaterial({color:0xf4f1ea,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
+for(const k of 'hmscap'){
+  mats[k+'d']=new THREE.MeshStandardMaterial({color:DONE[k],roughness:.85,flatShading:true,vertexColors:k==='a'||k==='p',side:(k==='a'||k==='p')?THREE.DoubleSide:THREE.FrontSide});
+  mats[k+'p']=new THREE.MeshStandardMaterial({color:PEND[k],transparent:true,opacity:k==='p'?.12:.22,depthWrite:false,roughness:1,flatShading:true,side:THREE.DoubleSide});
+  mats[k+'o']=new THREE.MeshStandardMaterial({color:k==='m'?0xece8e0:k==='c'?0xd5dde1:k==='p'?0xf3eee6:0xdcdedd,roughness:.95,flatShading:true,side:THREE.DoubleSide});
+}
+mats.mpaint=new THREE.MeshStandardMaterial({color:0xb9b6b1,roughness:.9,flatShading:true});
+mats.sel=new THREE.MeshStandardMaterial({color:0xff6f59,emissive:0x661c10,flatShading:true});
+const edgeD=new THREE.LineBasicMaterial({color:0x2b3330,transparent:true,opacity:.35});
+const edgeP=new THREE.LineBasicMaterial({color:0x7f918a,transparent:true,opacity:.35});
+
+const els=[], byItem={}, byId={}; let selected=null, arq=null, struct=null;
+const loader=new GLTFLoader();
+
+function fit(){
+  const box=new THREE.Box3().setFromObject(struct);const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3()).length();
+  ctl.target.copy(c);const dist=s*.5/Math.tan(cam.fov*Math.PI/360)*(cam.aspect<1?1.25/cam.aspect:1)*.95;const dir=new THREE.Vector3(.45,.42,.79).normalize();cam.position.copy(c).addScaledVector(dir,dist);cam.near=s/200;cam.far=s*20;cam.updateProjectionMatrix();ctl.update();needs=true;
+}
+
+function isDone(e){const o=ovr[e.id];if(o==='hecho')return true;if(o==='pend')return false;return e.rank<e.autoN}
+function paint(){
+  const painted=new Set();for(const k of ['pintE','pintI'])for(const e of (byItem[k]||[])){const n=Math.round((byItem[k].length)*pct[k]/100);e.autoN=n;if(isDone(e)){const i=e.nombre.indexOf('· ');if(i>=0)painted.add(e.nombre.slice(i+2))}}
+  const T={h:[0,0],m:[0,0],c:[0,0],a:[0,0]};
+  for(const it of ITEMS){
+    const list=byItem[it[0]]||[];const n=Math.round(list.length*pct[it[0]]/100);
+    let d=0;
+    for(const e of list){e.autoN=n;const done=isDone(e);if(done)d++;
+      const g=e.k==='s'?'h':e.k==='p'?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
+      e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&painted.has(e.nombre))?mats.mpaint:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
+      e.edge.material=done?edgeD:edgeP;
+      const on=vis[it[0]]&&(done||showPend);e.mesh.visible=on;e.edge.visible=on&&(done||pendMode===0);}
+    const r=document.querySelector(`[data-real="${it[0]}"]`);
+    if(r)r.textContent=list.length?`${d} de ${list.length} ejec.`:'';
+  }
+  const f=g=>T[g][0]?(T[g][1]/T[g][0]*100).toFixed(1)+' %':'–';
+  $('gpct').textContent=f('h');$('mpct').textContent=f('m');$('cpct').textContent=f('c');$('apct').textContent=f('a');$('sheetK').textContent='Estructura '+f('h');
+  $('gbar').firstElementChild.style.width=(T.h[0]?T.h[1]/T.h[0]*100:0)+'%';
+  needs=true;
+}
+
+// panel
+$('items').innerHTML=ITEMS.map(([id,nm,sub])=>`<div class="it"><div class="r1"><button class="eye" data-eye="${id}" aria-pressed="true" title="Mostrar u ocultar">👁</button><div class="nm">${nm}<small>${sub}</small></div><input type="number" min="0" max="100" step="1" value="0" data-n="${id}" aria-label="% ${nm}"></div><div class="r2"><input type="range" min="0" max="100" step="1" value="0" data-r="${id}" aria-label="% ${nm}"><span class="real" data-real="${id}"></span></div></div>`).join('');
+function setUI(id){document.querySelector(`[data-n="${id}"]`).value=pct[id];document.querySelector(`[data-r="${id}"]`).value=pct[id]}
+$('items').addEventListener('input',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(!id)return;let v=Math.max(0,Math.min(100,Math.round(+ev.target.value||0)));pct[id]=v;
+  if(ev.target.dataset.r)document.querySelector(`[data-n="${id}"]`).value=v;else document.querySelector(`[data-r="${id}"]`).value=v;paint()});
+$('items').addEventListener('change',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(id)saveItem(id)});
+$('items').addEventListener('click',ev=>{const id=ev.target.dataset.eye;if(!id)return;vis[id]=!vis[id];ev.target.setAttribute('aria-pressed',vis[id]);paint()});
+$('tPend').onclick=e=>{pendMode=(pendMode+1)%3;showPend=pendMode<2;e.target.textContent='Pendiente: '+PM[pendMode];e.target.setAttribute('aria-pressed',showPend);paint()};
+function arqApply(){const b=$('tArq');b.textContent='Arquitectura: '+(arqMode?'visible':'oculta');b.setAttribute('aria-pressed',!!arqMode);for(const it of ITEMS)if('map'.includes(it[3])){vis[it[0]]=!!arqMode;const eb=document.querySelector(`[data-eye="${it[0]}"]`);if(eb)eb.setAttribute('aria-pressed',vis[it[0]])}paint()}
+$('tArq').onclick=()=>{arqMode=arqMode?0:1;arqApply()};
+$('tFit').onclick=fit;
+const cutPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),1.2);
+function setCut(v){v=Math.max(-2,Math.min(9,+v));cutPlane.constant=v;$('cut').value=v;$('cutv').textContent=(v>=0?'+':'')+v.toFixed(2).replace('.',',')+' m';needs=true}
+$('tCut').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);$('cutbar').hidden=!on;renderer.clippingPlanes=on?[cutPlane]:[];needs=true};
+$('cut').addEventListener('input',e=>setCut(e.target.value));
+$('cutbar').addEventListener('click',e=>{const h=e.target.dataset.h;if(h!==undefined)setCut(h)});
+
+$('sheetT').onclick=()=>{const o=$('sheet').classList.toggle('open');$('sheetT').setAttribute('aria-expanded',o)};
+
+// picking
+const ray=new THREE.Raycaster(),pt=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const r=renderer.domElement.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(pt,cam);const hit=ray.intersectObjects(els.filter(x=>x.mesh.visible).map(x=>x.mesh),false).find(h=>!renderer.clippingPlanes.length||h.point.y<=cutPlane.constant);
+  select(hit?hit.object.userData.e:null);
+});
+function select(e){selected=e;const p=$('pop');
+  if(!e){p.style.display='none';paint();return}
+  $('popT').textContent=e.nombre;const it=ITEMS.find(i=>i[0]===e.it);
+  $('popD').textContent=`${it?it[1]:''} · ${e.piso}${e.vol?' · '+e.vol.toFixed(3)+' m³':''}${e.mat?' · '+e.mat:''}`;
+  const s=ovr[e.id]||'auto';p.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  p.style.display='block';paint();}
+$('popX').onclick=()=>select(null);
+$('pop').addEventListener('click',ev=>{const s=ev.target.dataset.s;if(!s||!selected)return;if(s==='auto')delete ovr[selected.id];else ovr[selected.id]=s;saveOvr(selected.id);select(selected)});
+
+// storage
+let db=null;const stEl=$('st');
+function lsGet(){try{return JSON.parse(localStorage.getItem('avanceRC')||'null')}catch(e){return null}}
+function lsSet(){try{localStorage.setItem('avanceRC',JSON.stringify({pct,ovr}))}catch(e){}}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function saveItem(id){if(!db){lsSet();return}try{await db.doc('avance/'+id).set({pct:pct[id],fecha:today()});stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
+async function saveOvr(id){if(!db){lsSet();return}try{const d=db.doc('estado/'+id);if(ovr[id])await d.set({s:ovr[id]});else await d.delete();stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
+async function connect(){
+  const t=setTimeout(()=>{if(!db)stEl.textContent='Versión web: el avance se guarda en este dispositivo.'},10000);
+  try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+  clearTimeout(t);
+  if(!db){const l=lsGet();if(l){Object.assign(pct,l.pct||{});Object.assign(ovr,l.ovr||{})}ITEMS.forEach(i=>setUI(i[0]));paint();stEl.textContent='Versión web: el avance se guarda en este dispositivo.';return}
+  stEl.textContent='Conectado. El avance se guarda en línea.';
+  db.collection('avance').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v&&typeof v.pct==='number'&&d.id in pct){pct[d.id]=v.pct;setUI(d.id)}}paint()},e=>stEl.textContent='Error leyendo avance: '+e.message);
+  db.collection('estado').onSnapshot(s=>{for(const k in ovr)delete ovr[k];for(const d of s.docs){const v=d.data();if(v&&(v.s==='hecho'||v.s==='pend'))ovr[d.id]=v.s}paint()},()=>{});
+}
+
+// load
+let M={};
+const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json']];
+fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.map(([g,j])=>Promise.all([fetch(j).then(r=>r.json()),loader.loadAsync(M[g])])))}).then(loaded=>{
+  const info={};
+  struct=new THREE.Group();scene.add(struct);
+  for(const [meta,g] of loaded){
+    struct.add(g.scene);
+    for(const [id,it,nombre,piso,vol,mat] of meta)info[id]={id,it,nombre,piso,vol,mat};
+  }
+  const nodes={};struct.traverse(o=>{if(o.isMesh&&info[o.name])nodes[o.name]=o;else if(o.isMesh&&o.parent&&info[o.parent.name])nodes[o.parent.name]=o});
+  for(const id in info){const m=nodes[id];if(!m)continue;const e=info[id];const it=ITEMS.find(i=>i[0]===e.it);if(!it)continue;
+    e.k=it[3];e.mesh=m;m.userData.e=e;
+    e.edge=(e.k==='m'||e.k==='a'||e.k==='p')?new THREE.Object3D():new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),edgeP);m.add(e.edge);
+    (byItem[e.it]=byItem[e.it]||[]).push(e);els.push(e);byId[id]=e}
+  for(const k in byItem)byItem[k].forEach((e,i)=>e.rank=i);
+  $("load").remove();fit();paint();connect();
+}).catch(e=>{$('load').textContent='No se pudo cargar el modelo: '+e.message});
+}
+</script>
+</body>
+</html>
