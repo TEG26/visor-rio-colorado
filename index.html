@@ -198,6 +198,7 @@ for(const k of 'hmscape'){
   mats[k+'p']=new THREE.MeshStandardMaterial({color:PEND[k],transparent:true,opacity:k==='p'?.12:.22,depthWrite:false,roughness:1,flatShading:true,side:THREE.DoubleSide});
   mats[k+'o']=new THREE.MeshStandardMaterial({color:k==='m'?0xece8e0:k==='c'?0xd5dde1:k==='p'?0xf3eee6:0xdcdedd,roughness:.95,flatShading:true,side:THREE.DoubleSide});
 }
+mats.ad2=mats.ad.clone();mats.ad2.polygonOffset=true;mats.ad2.polygonOffsetFactor=-1;mats.ad2.polygonOffsetUnits=-2;
 mats.mpaint=new THREE.MeshStandardMaterial({color:0xb9b6b1,roughness:.9,flatShading:true});
 mats.sel=new THREE.MeshStandardMaterial({color:0xff6f59,emissive:0x661c10,flatShading:true});
 const edgeD=new THREE.LineBasicMaterial({color:0x2b3330,transparent:true,opacity:.35});
@@ -227,7 +228,7 @@ function paint(){
       const r=document.querySelector(`[data-real="${it[0]}"]`);if(r)r.textContent=list.length?`${pct[it[0]]} % de altura · ${list.length} paños`:'';continue}
     for(const e of list){e.autoN=n;const done=isDone(e);if(done)d++;
       const g=(e.k==='s'||e.k==='e')?'h':(e.k==='p'||e.k==='r')?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
-      e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&painted.has(e.nombre))?mats.mpaint:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
+      e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&painted.has(e.nombre))?mats.mpaint:(done&&(e.it==='otros'||e.it==='umbr'))?mats.ad2:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
       e.edge.material=done?edgeD:edgeP;
       const on=vis[it[0]]&&(done||showPend);e.mesh.visible=on;e.edge.visible=on&&(done||pendMode===0);}
     const r=document.querySelector(`[data-real="${it[0]}"]`);
@@ -323,7 +324,7 @@ fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.ma
       mkFill(r,new THREE.MeshStandardMaterial({color:RC[pre],roughness:.95,flatShading:true,side:THREE.DoubleSide}),ord);
       (byItem[it2]=byItem[it2]||[]).push(r);els.push(r);byId[r.id]=r}}
   for(const k in byItem)byItem[k].forEach((e,i)=>e.rank=i);
-  {const gp=new THREE.PlaneGeometry(37.8,19.8);gp.rotateX(-Math.PI/2);const gm=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({color:0xc9c3b5,roughness:1,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));gm.position.set(15.7,0.03,-5.85);struct.add(gm)}
+  {const gp=new THREE.PlaneGeometry(37.8,19.8);gp.rotateX(-Math.PI/2);const gm=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({color:0xc9c3b5,roughness:1,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));gm.position.set(15.7,0.03,-5.85);gm.renderOrder=-1;struct.add(gm)}
   $("load").remove();fit();paint();connect();
 }).catch(e=>{$('load').textContent='No se pudo cargar el modelo: '+e.message});
 }
