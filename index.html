@@ -159,7 +159,9 @@ const ITEMS=[
  ['pisopb','Pisos PB','Por unidad','a'],['pisopa','Pisos PA','Por unidad','a'],['umbr','Umbrales y antepechos','Granito','a'],
  ['vent','Ventanas','Carpintería de aluminio','a'],['puert','Puertas','','a'],['herr','Herrería','Pérgolas, rejas y portones','a'],
  ['cerco','Cercos y medianeras','Frente y fondos','a'],['solext','Solados exteriores y parquización','Veredas, patios, césped','a'],['otros','Remates y otros','','a'],
- ['pintI','Pintura interior','Colores del SketchUp','p'],['pintE','Pintura exterior','Colores del SketchUp','p'],
+ ['rgI','Revoque grueso interior','Avance de arriba hacia abajo','r'],['rgE','Revoque grueso exterior','Avance de arriba hacia abajo','r'],
+ ['rfI','Revoque fino interior','Avance de arriba hacia abajo','r'],['rfE','Revoque fino exterior','Avance de arriba hacia abajo','r'],
+ ['pintI','Pintura interior','Colores del SketchUp · de arriba hacia abajo','p'],['pintE','Pintura exterior','Colores del SketchUp · de arriba hacia abajo','p'],
  ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['aad','Desagüe de equipos AA','Tramo vertical en muro · destino a confirmar','a'],['tanque','Tanques de agua 1500 L','Waterplast Tricapa Ø1,30 × 1,62 · losa +7.00','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
 const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xafaca7,a:0xffffff,p:0xffffff,e:0xf2f1ec}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xc9d6dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -173,6 +175,7 @@ let pendMode=0; const PM=['transparente','sólido','oculto']; let showPend=true,
 // three
 const view=$('view');
 const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.localClippingEnabled=true;
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 view.prepend(renderer.domElement);
 const scene=new THREE.Scene();
@@ -208,15 +211,22 @@ function fit(){
   ctl.target.copy(c);const dist=s*.5/Math.tan(cam.fov*Math.PI/360)*(cam.aspect<1?1.25/cam.aspect:1)*.95;const dir=new THREE.Vector3(.45,.42,.79).normalize();cam.position.copy(c).addScaledVector(dir,dist);cam.near=s/200;cam.far=s*20;cam.updateProjectionMatrix();ctl.update();needs=true;
 }
 
+const FILL=new Set(['rgI','rgE','rfI','rfE','pintI','pintE']);
+function fillF(e){const o=ovr[e.id];if(o==='hecho')return 1;if(o==='pend')return 0;return pct[e.it]/100}
 function isDone(e){const o=ovr[e.id];if(o==='hecho')return true;if(o==='pend')return false;return e.rank<e.autoN}
 function paint(){
-  const painted=new Set();for(const k of ['pintE','pintI'])for(const e of (byItem[k]||[])){const n=Math.round((byItem[k].length)*pct[k]/100);e.autoN=n;if(isDone(e)){const i=e.nombre.indexOf('· ');if(i>=0)painted.add(e.nombre.slice(i+2))}}
+  const painted=new Set();for(const k of ['pintE','pintI'])for(const e of (byItem[k]||[])){if(fillF(e)>=1){const i=e.nombre.indexOf('· ');if(i>=0)painted.add(e.nombre.slice(i+2))}}
   const T={h:[0,0],m:[0,0],c:[0,0],a:[0,0]};
   for(const it of ITEMS){
     const list=byItem[it[0]]||[];const n=Math.round(list.length*pct[it[0]]/100);
     let d=0;
+    if(FILL.has(it[0])){let fs=0;
+      for(const e of list){const f=fillF(e);fs+=f;T.a[0]+=1;T.a[1]+=f;const yt=e.y1-f*(e.y1-e.y0);e.pD.constant=-yt;e.pP.constant=yt;
+        const on=vis[it[0]];e.mesh.visible=on&&f>0;e.mesh.material=selected===e?mats.sel:e.mD;
+        e.mesh2.visible=on&&f<1&&showPend&&e.k==='p';e.mesh2.material=pendMode===1?e.mO:e.mP;}
+      const r=document.querySelector(`[data-real="${it[0]}"]`);if(r)r.textContent=list.length?`${pct[it[0]]} % de altura · ${list.length} paños`:'';continue}
     for(const e of list){e.autoN=n;const done=isDone(e);if(done)d++;
-      const g=(e.k==='s'||e.k==='e')?'h':e.k==='p'?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
+      const g=(e.k==='s'||e.k==='e')?'h':(e.k==='p'||e.k==='r')?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
       e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&painted.has(e.nombre))?mats.mpaint:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
       e.edge.material=done?edgeD:edgeP;
       const on=vis[it[0]]&&(done||showPend);e.mesh.visible=on;e.edge.visible=on&&(done||pendMode===0);}
@@ -237,7 +247,7 @@ $('items').addEventListener('input',ev=>{const id=ev.target.dataset.r||ev.target
 $('items').addEventListener('change',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(id)saveItem(id)});
 $('items').addEventListener('click',ev=>{const id=ev.target.dataset.eye;if(!id)return;vis[id]=!vis[id];ev.target.setAttribute('aria-pressed',vis[id]);paint()});
 $('tPend').onclick=e=>{pendMode=(pendMode+1)%3;showPend=pendMode<2;e.target.textContent='Pendiente: '+PM[pendMode];e.target.setAttribute('aria-pressed',showPend);paint()};
-function arqApply(){const b=$('tArq');b.textContent='Arquitectura: '+(arqMode?'visible':'oculta');b.setAttribute('aria-pressed',!!arqMode);for(const it of ITEMS)if('map'.includes(it[3])){vis[it[0]]=!!arqMode;const eb=document.querySelector(`[data-eye="${it[0]}"]`);if(eb)eb.setAttribute('aria-pressed',vis[it[0]])}paint()}
+function arqApply(){const b=$('tArq');b.textContent='Arquitectura: '+(arqMode?'visible':'oculta');b.setAttribute('aria-pressed',!!arqMode);for(const it of ITEMS)if('mapr'.includes(it[3])){vis[it[0]]=!!arqMode;const eb=document.querySelector(`[data-eye="${it[0]}"]`);if(eb)eb.setAttribute('aria-pressed',vis[it[0]])}paint()}
 $('tArq').onclick=()=>{arqMode=arqMode?0:1;arqApply()};
 $('tFit').onclick=fit;
 const cutPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),1.2);
@@ -298,7 +308,22 @@ fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.ma
     e.k=it[3];e.mesh=m;m.userData.e=e;
     e.edge=(e.k==='m'||e.k==='a'||e.k==='p')?new THREE.Object3D():new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),edgeP);m.add(e.edge);
     (byItem[e.it]=byItem[e.it]||[]).push(e);els.push(e);byId[id]=e}
+  const RC={rg:0x9c978d,rf:0xdcd8cf};
+  const mkFill=(e,mDbase,order)=>{const g=e.mesh.geometry;g.computeBoundingBox();e.y0=g.boundingBox.min.y;e.y1=g.boundingBox.max.y;
+    e.pD=new THREE.Plane(new THREE.Vector3(0,1,0),0);e.pP=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
+    e.mD=mDbase.clone();e.mD.clippingPlanes=[e.pD];e.mD.polygonOffset=true;e.mD.polygonOffsetFactor=-order;e.mD.polygonOffsetUnits=-order*2;
+    e.mP=mats.pp.clone();e.mP.clippingPlanes=[e.pP];e.mO=mats.po.clone();e.mO.clippingPlanes=[e.pP];e.mO.polygonOffset=true;e.mO.polygonOffsetFactor=-order;e.mO.polygonOffsetUnits=-order*2;
+    e.mesh2=new THREE.Mesh(g,e.mP);e.mesh.parent.add(e.mesh2);e.mesh2.position.copy(e.mesh.position);e.mesh2.quaternion.copy(e.mesh.quaternion);e.mesh2.scale.copy(e.mesh.scale)};
+  for(const k of ['pintI','pintE'])for(const e of (byItem[k]||[])){
+    mkFill(e,mats.pd,3);
+    for(const [pre,ord] of [['rg',1],['rf',2]]){const it2=pre+(k==='pintI'?'I':'E');
+      const r={id:pre.toUpperCase()+'_'+e.id,it:it2,nombre:e.nombre.replace('Pintura',pre==='rg'?'Revoque grueso':'Revoque fino'),piso:e.piso,vol:0,mat:'',k:'r'};
+      const mm=new THREE.Mesh(e.mesh.geometry,mats.pp);e.mesh.parent.add(mm);mm.position.copy(e.mesh.position);mm.quaternion.copy(e.mesh.quaternion);mm.scale.copy(e.mesh.scale);
+      r.mesh=mm;mm.userData.e=r;r.edge=new THREE.Object3D();mm.add(r.edge);
+      mkFill(r,new THREE.MeshStandardMaterial({color:RC[pre],roughness:.95,flatShading:true,side:THREE.DoubleSide}),ord);
+      (byItem[it2]=byItem[it2]||[]).push(r);els.push(r);byId[r.id]=r}}
   for(const k in byItem)byItem[k].forEach((e,i)=>e.rank=i);
+  {const gp=new THREE.PlaneGeometry(37.8,19.8);gp.rotateX(-Math.PI/2);const gm=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({color:0xc9c3b5,roughness:1,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));gm.position.set(15.7,0.03,-5.85);struct.add(gm)}
   $("load").remove();fit();paint();connect();
 }).catch(e=>{$('load').textContent='No se pudo cargar el modelo: '+e.message});
 }
