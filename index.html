@@ -160,7 +160,7 @@ const ITEMS=[
  ['vent','Ventanas','Carpintería de aluminio','a'],['puert','Puertas','','a'],['herr','Herrería','Pérgolas, rejas y portones','a'],
  ['cerco','Cercos y medianeras','Frente y fondos','a'],['solext','Solados exteriores y parquización','Veredas, patios, césped','a'],['otros','Remates y otros','','a'],
  ['pintI','Pintura interior','Colores del SketchUp','p'],['pintE','Pintura exterior','Colores del SketchUp','p'],
- ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['aad','Desagüe de equipos AA','Tramo vertical en muro · destino a confirmar','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
+ ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['aad','Desagüe de equipos AA','Tramo vertical en muro · destino a confirmar','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
 const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xafaca7,a:0xffffff,p:0xffffff,e:0xf2f1ec}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xc9d6dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const $=id=>document.getElementById(id);
@@ -285,7 +285,7 @@ async function connect(){
 
 // load
 let M={};
-const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['aad','aad.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json']];
+const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['aad','aad.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json'],['mesadas','mesadas.json'],['artefactos','artefactos.json']];
 fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.map(([g,j])=>Promise.all([fetch(j).then(r=>r.json()),loader.loadAsync(M[g])])))}).then(loaded=>{
   const info={};
   struct=new THREE.Group();scene.add(struct);
