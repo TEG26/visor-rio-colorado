@@ -40,7 +40,8 @@ header h1 small{display:block;font:500 13px Inter,sans-serif;color:var(--lime);o
 #cutbar .r{display:flex;justify-content:space-between;font-size:13px}
 #cutbar b{color:var(--coral)}
 #cutbar input{width:100%;accent-color:#ff6f59;height:30px}
-#cutbar .pr{display:flex;gap:6px}
+#cutbar .pr{display:flex;gap:6px;margin:0 0 8px}
+#cutbar .pr button[aria-pressed=true]{background:#ff6f59;color:#fff;border-color:#ff6f59}
 #cutbar .pr button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:34px;cursor:pointer;font-size:13px}
 @media(max-width:900px){#cutbar{left:8px;right:8px;top:auto;width:auto;bottom:62px}}
 </style>
@@ -72,7 +73,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
     <button id="tCut" aria-pressed="false">Corte</button>
     <button id="tFit">Encuadrar</button>
   </div>
-  <div id="cutbar" hidden><div class="r"><span>Corte horizontal</span><b id="cutv">+1,20 m</b></div><input type="range" id="cut" min="-2" max="9" step="0.05" value="1.2" aria-label="Altura del plano de corte"><div class="pr"><button data-h="-0.6">Fund.</button><button data-h="1.2">PB</button><button data-h="4.0">PA</button><button data-h="6.4">Techo</button></div></div>
+  <div id="cutbar" hidden><div class="pr ax"><button data-ax="h" aria-pressed="true">Horizontal</button><button data-ax="x" aria-pressed="false">Vertical X</button><button data-ax="y" aria-pressed="false">Vertical Y</button></div><div class="pr dir"><button data-d="0" aria-pressed="true" id="dir0">Quitar arriba</button><button data-d="1" aria-pressed="false" id="dir1">Quitar abajo</button></div><div class="r"><span id="cutl">Altura del corte</span><b id="cutv">+1,20 m</b></div><input type="range" id="cut" min="-2" max="9" step="0.05" value="1.2" aria-label="Posición del plano de corte"><div class="pr" id="cutpre"><button data-h="-0.6">Fund.</button><button data-h="1.2">PB</button><button data-h="4.0">PA</button><button data-h="6.4">Techo</button></div></div>
   <div class="legend"><span><i style="background:#c9d3cf;opacity:.6"></i>Pendiente</span><span><i style="background:#7d858b"></i>Hormigón ejecutado</span><span><i style="background:#b4583c"></i>Mampostería ejecutada</span><span><i style="background:#2f5d8a"></i>Metálica ejecutada</span><span><i style="background:#dde1e5"></i>Chapa galvanizada colocada</span><span><i style="background:linear-gradient(90deg,#dcd6cc,#bcbcbc,#ddc8bb)"></i>Terminaciones (colores SketchUp)</span></div>
   <div id="pop"><button class="x" id="popX" aria-label="Cerrar">×</button><h3 id="popT"></h3><p id="popD"></p>
     <div class="b"><button data-s="auto">Según % del ítem</button><button data-s="hecho">Ejecutado</button><button data-s="pend">Pendiente</button></div></div>
@@ -253,10 +254,22 @@ function arqApply(){const b=$('tArq');b.textContent='Arquitectura: '+(arqMode?'v
 $('tArq').onclick=()=>{arqMode=arqMode?0:1;arqApply()};
 $('tFit').onclick=fit;
 const cutPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),1.2);
-function setCut(v){v=Math.max(-2,Math.min(9,+v));cutPlane.constant=v;$('cut').value=v;$('cutv').textContent=(v>=0?'+':'')+v.toFixed(2).replace('.',',')+' m';needs=true}
+const CUT={ax:'h',d:0,v:{h:1.2,x:17.3,y:4.7}};
+const CAX={h:{min:-2,max:9,lab:'Altura del corte',d:['Quitar arriba','Quitar abajo'],pre:true},
+           x:{min:-1,max:35.5,lab:'Corte en X (a lo largo)',d:['Quitar a la derecha','Quitar a la izquierda'],pre:false},
+           y:{min:-0.5,max:10,lab:'Corte en Y (profundidad desde el frente)',d:['Quitar el fondo','Quitar el frente']}};
+function applyCut(){const A=CUT.ax,v=CUT.v[A],s=CUT.d?-1:1;
+  if(A==='h')cutPlane.set(new THREE.Vector3(0,-s,0),s*v);
+  else if(A==='x')cutPlane.set(new THREE.Vector3(-s,0,0),s*v);
+  else cutPlane.set(new THREE.Vector3(0,0,s),s*v);
+  $('cutv').textContent=(A==='h'?(v>=0?'+':''):A+' = ')+v.toFixed(2).replace('.',',')+' m';needs=true}
+function setCut(v){const C=CAX[CUT.ax];v=Math.max(C.min,Math.min(C.max,+v));CUT.v[CUT.ax]=v;$('cut').value=v;applyCut()}
+function setAx(A){CUT.ax=A;const C=CAX[A];document.querySelectorAll('#cutbar [data-ax]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ax===A));
+  $('cut').min=C.min;$('cut').max=C.max;$('cut').value=CUT.v[A];$('cutl').textContent=C.lab;$('dir0').textContent=C.d[0];$('dir1').textContent=C.d[1];$('cutpre').style.display=A==='h'?'':'none';applyCut()}
+function setDir(d){CUT.d=d;$('dir0').setAttribute('aria-pressed',d===0);$('dir1').setAttribute('aria-pressed',d===1);applyCut()}
 $('tCut').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);$('cutbar').hidden=!on;renderer.clippingPlanes=on?[cutPlane]:[];needs=true};
 $('cut').addEventListener('input',e=>setCut(e.target.value));
-$('cutbar').addEventListener('click',e=>{const h=e.target.dataset.h;if(h!==undefined)setCut(h)});
+$('cutbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.h!==undefined)setCut(t.dataset.h);else if(t.dataset.ax)setAx(t.dataset.ax);else if(t.dataset.d!==undefined)setDir(+t.dataset.d)});
 
 $('sheetT').onclick=()=>{const o=$('sheet').classList.toggle('open');$('sheetT').setAttribute('aria-expanded',o)};
 
@@ -266,7 +279,7 @@ renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]
 renderer.domElement.addEventListener('pointerup',e=>{
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
   const r=renderer.domElement.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
-  ray.setFromCamera(pt,cam);const hit=ray.intersectObjects(els.filter(x=>x.mesh.visible).map(x=>x.mesh),false).find(h=>!renderer.clippingPlanes.length||h.point.y<=cutPlane.constant);
+  ray.setFromCamera(pt,cam);const hit=ray.intersectObjects(els.filter(x=>x.mesh.visible).map(x=>x.mesh),false).find(h=>!renderer.clippingPlanes.length||cutPlane.distanceToPoint(h.point)>=-1e-3);
   select(hit?hit.object.userData.e:null);
 });
 function select(e){selected=e;const p=$('pop');
