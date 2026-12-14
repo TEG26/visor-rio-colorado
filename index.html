@@ -147,7 +147,7 @@ setTimeout(function(){var l=document.getElementById('load');if(l&&l.textContent=
 {
 const {THREE,GLTFLoader,OrbitControls}=window.__T;
 const ITEMS=[
- ['bases','Bases de fundación','Fundación','h'],['troncos','Troncos de columna','Fundación','h'],['vfund','Vigas de fundación','+0.20','h'],
+ ['bases','Bases de fundación','Fundación','h'],['troncos','Troncos de columna','Fundación','h'],['vfund','Vigas de fundación','+0.20','h'],['basesesc','Bases de escalera','H° ciclópeo · 50×110×40','h'],
  ['colpb','Columnas planta baja','+0.20 a +2.70','h'],['muropb','Muros portantes PB','LCH 18×19×33 (CYPE)','m'],['v290','Vigas nivel +2.90','Entrepiso','h'],
  ['vig','Viguetas pretensadas +2.90','Sección 55 cm² · 2 por m','h'],['bov','Bovedillas EPS +2.90','h = 12 cm','e'],['l290','Capa de compresión +2.90','e = 5 cm (losa total 17 cm)','h'],['mepb','Mampostería exterior PB','Paños entre columnas','m'],['mipb','Mampostería interior PB','Tabiques','m'],
  ['colpa','Columnas planta alta','+2.90 a +5.40','h'],['muropa','Muros portantes PA','LCH 18×19×33 (CYPE)','m'],
@@ -297,7 +297,7 @@ async function connect(){
 
 // load
 let M={};
-const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['aad','aad.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json'],['mesadas','mesadas.json'],['artefactos','artefactos.json'],['tanques','tanques.json']];
+const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['aad','aad.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json'],['mesadas','mesadas.json'],['artefactos','artefactos.json'],['tanques','tanques.json'],['fundext','fundext.json']];
 fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.map(([g,j])=>Promise.all([fetch(j).then(r=>r.json()),loader.loadAsync(M[g])])))}).then(loaded=>{
   const info={};
   struct=new THREE.Group();scene.add(struct);
