@@ -35,15 +35,21 @@ header h1 small{display:block;font:500 13px Inter,sans-serif;color:var(--lime);o
 </header>
 
 <style>
-#cutbar{position:absolute;right:12px;top:62px;width:300px;max-width:calc(100% - 24px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px #0002}
-#cutbar[hidden]{display:none}
-#cutbar .r{display:flex;justify-content:space-between;font-size:13px}
-#cutbar b{color:var(--coral)}
-#cutbar input{width:100%;accent-color:#ff6f59;height:30px}
-#cutbar .pr{display:flex;gap:6px;margin:0 0 8px}
-#cutbar .pr button[aria-pressed=true]{background:#ff6f59;color:#fff;border-color:#ff6f59}
-#cutbar .pr button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:34px;cursor:pointer;font-size:13px}
-@media(max-width:900px){#cutbar{left:8px;right:8px;top:auto;width:auto;bottom:62px}}
+#cutbar,#measbar{position:absolute;right:12px;top:62px;width:320px;max-width:calc(100% - 24px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px #0002;max-height:calc(100% - 80px);overflow:auto}
+#cutbar[hidden],#measbar[hidden]{display:none}
+#cutbar .cr{border-top:1px solid var(--line);padding:6px 0 2px}
+#cutbar .cr:first-of-type{border-top:0}
+#cutbar .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+#cutbar .cb{border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:32px;padding:4px 10px;cursor:pointer;font-size:13px;flex:1;text-align:left}
+#cutbar .cb[aria-pressed=true]{background:#ff6f59;color:#fff;border-color:#ff6f59}
+#cutbar b,#measbar b{color:var(--coral);white-space:nowrap}
+#cutbar input{width:100%;accent-color:#ff6f59;height:26px}
+#cutbar .cr:not(.on) input{opacity:.35}
+#cutbar .pr,#measbar .pr{display:flex;gap:6px;margin:4px 0 2px}
+#cutbar .pr button,#measbar .pr button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:32px;cursor:pointer;font-size:13px}
+#measbar p{margin:0 0 6px;font-size:13px;line-height:1.4}
+.mlab{position:absolute;transform:translate(-50%,-130%);background:#ff6f59;color:#fff;font:600 12px/1.2 Inter,system-ui,sans-serif;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px #0003}
+@media(max-width:900px){#cutbar,#measbar{left:8px;right:8px;top:auto;width:auto;bottom:62px;max-height:45%}}
 </style>
 <style>
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
@@ -71,9 +77,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
     <button id="tArq" aria-pressed="true">Arquitectura: visible</button>
     <button id="tPend" aria-pressed="true">Pendiente: transparente</button>
     <button id="tCut" aria-pressed="false">Corte</button>
+    <button id="tMed" aria-pressed="false">Medir</button>
     <button id="tFit">Encuadrar</button>
   </div>
-  <div id="cutbar" hidden><div class="pr ax"><button data-ax="h" aria-pressed="true">Horizontal</button><button data-ax="x" aria-pressed="false">Vertical X</button><button data-ax="y" aria-pressed="false">Vertical Y</button></div><div class="pr dir"><button data-d="0" aria-pressed="true" id="dir0">Quitar arriba</button><button data-d="1" aria-pressed="false" id="dir1">Quitar abajo</button></div><div class="r"><span id="cutl">Altura del corte</span><b id="cutv">+1,20 m</b></div><input type="range" id="cut" min="-2" max="9" step="0.05" value="1.2" aria-label="Posición del plano de corte"><div class="pr" id="cutpre"><button data-h="-0.6">Fund.</button><button data-h="1.2">PB</button><button data-h="4.0">PA</button><button data-h="6.4">Techo</button></div></div>
+  <div id="cutbar" hidden><div class="cr" data-k="top"><div class="ch"><button class="cb" aria-pressed="false">Quitar arriba (Z)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar arriba (Z)"><div class="pr"><button data-h="1.2">PB</button><button data-h="4.0">PA</button><button data-h="6.4">Techo</button></div></div><div class="cr" data-k="bot"><div class="ch"><button class="cb" aria-pressed="false">Quitar abajo (Z)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar abajo (Z)"></div><div class="cr" data-k="xr"><div class="ch"><button class="cb" aria-pressed="false">Quitar derecha (X)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar derecha (X)"></div><div class="cr" data-k="xl"><div class="ch"><button class="cb" aria-pressed="false">Quitar izquierda (X)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar izquierda (X)"></div><div class="cr" data-k="yb"><div class="ch"><button class="cb" aria-pressed="false">Quitar fondo (Y)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar fondo (Y)"></div><div class="cr" data-k="yf"><div class="ch"><button class="cb" aria-pressed="false">Quitar frente (Y)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar frente (Y)"></div><div class="pr"><button id="cutAll">Quitar todos los cortes</button></div></div>
+  <div id="measbar" hidden><p id="mtxt">Tocá dos puntos del modelo para medir la distancia. Los puntos se ajustan a los vértices cercanos.</p><div class="pr"><button id="mUndo">Deshacer</button><button id="mClr">Borrar medidas</button></div></div>
   <div class="legend"><span><i style="background:#c9d3cf;opacity:.6"></i>Pendiente</span><span><i style="background:#7d858b"></i>Hormigón ejecutado</span><span><i style="background:#b4583c"></i>Mampostería ejecutada</span><span><i style="background:#2f5d8a"></i>Metálica ejecutada</span><span><i style="background:#dde1e5"></i>Chapa galvanizada colocada</span><span><i style="background:linear-gradient(90deg,#dcd6cc,#bcbcbc,#ddc8bb)"></i>Terminaciones (colores SketchUp)</span></div>
   <div id="pop"><button class="x" id="popX" aria-label="Cerrar">×</button><h3 id="popT"></h3><p id="popD"></p>
     <div class="b"><button data-s="auto">Según % del ítem</button><button data-s="hecho">Ejecutado</button><button data-s="pend">Pendiente</button></div></div>
@@ -190,7 +198,7 @@ new ResizeObserver(resize).observe(view);
 function bg(){const d=matchMedia('(prefers-color-scheme: dark)').matches,t=document.documentElement.dataset.theme;scene.background=new THREE.Color((t==='dark'||(!t&&d))?0x0e1211:0xeef2f0);needs=true}
 bg(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
 new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-(function loop(){requestAnimationFrame(loop);ctl.update();if(needs){renderer.render(scene,cam);needs=false}})();
+(function loop(){requestAnimationFrame(loop);ctl.update();if(needs){renderer.render(scene,cam);needs=false;try{updLabels()}catch(e){}}})();
 
 const mats={};
 const ghost=new THREE.MeshStandardMaterial({color:0xf4f1ea,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
@@ -253,23 +261,29 @@ $('tPend').onclick=e=>{pendMode=(pendMode+1)%3;showPend=pendMode<2;e.target.text
 function arqApply(){const b=$('tArq');b.textContent='Arquitectura: '+(arqMode?'visible':'oculta');b.setAttribute('aria-pressed',!!arqMode);for(const it of ITEMS)if('mapr'.includes(it[3])){vis[it[0]]=!!arqMode;const eb=document.querySelector(`[data-eye="${it[0]}"]`);if(eb)eb.setAttribute('aria-pressed',vis[it[0]])}paint()}
 $('tArq').onclick=()=>{arqMode=arqMode?0:1;arqApply()};
 $('tFit').onclick=fit;
-const cutPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),1.2);
-const CUT={ax:'h',d:0,v:{h:1.2,x:17.3,y:4.7}};
-const CAX={h:{min:-2,max:9,lab:'Altura del corte',d:['Quitar arriba','Quitar abajo'],pre:true},
-           x:{min:-1,max:35.5,lab:'Corte en X (a lo largo)',d:['Quitar a la derecha','Quitar a la izquierda'],pre:false},
-           y:{min:-0.5,max:10,lab:'Corte en Y (profundidad desde el frente)',d:['Quitar el fondo','Quitar el frente']}};
-function applyCut(){const A=CUT.ax,v=CUT.v[A],s=CUT.d?-1:1;
-  if(A==='h')cutPlane.set(new THREE.Vector3(0,-s,0),s*v);
-  else if(A==='x')cutPlane.set(new THREE.Vector3(-s,0,0),s*v);
-  else cutPlane.set(new THREE.Vector3(0,0,s),s*v);
-  $('cutv').textContent=(A==='h'?(v>=0?'+':''):A+' = ')+v.toFixed(2).replace('.',',')+' m';needs=true}
-function setCut(v){const C=CAX[CUT.ax];v=Math.max(C.min,Math.min(C.max,+v));CUT.v[CUT.ax]=v;$('cut').value=v;applyCut()}
-function setAx(A){CUT.ax=A;const C=CAX[A];document.querySelectorAll('#cutbar [data-ax]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ax===A));
-  $('cut').min=C.min;$('cut').max=C.max;$('cut').value=CUT.v[A];$('cutl').textContent=C.lab;$('dir0').textContent=C.d[0];$('dir1').textContent=C.d[1];$('cutpre').style.display=A==='h'?'':'none';applyCut()}
-function setDir(d){CUT.d=d;$('dir0').setAttribute('aria-pressed',d===0);$('dir1').setAttribute('aria-pressed',d===1);applyCut()}
-$('tCut').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);$('cutbar').hidden=!on;renderer.clippingPlanes=on?[cutPlane]:[];needs=true};
-$('cut').addEventListener('input',e=>setCut(e.target.value));
-$('cutbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.h!==undefined)setCut(t.dataset.h);else if(t.dataset.ax)setAx(t.dataset.ax);else if(t.dataset.d!==undefined)setDir(+t.dataset.d)});
+const CUTS={top:{n:[0,-1,0],min:-2,max:9,v:4.0,f:v=>(v>=0?'+':'')+v.toFixed(2).replace('.',',')+' m'},
+ bot:{n:[0,1,0],min:-2,max:9,v:2.9,f:v=>(v>=0?'+':'')+v.toFixed(2).replace('.',',')+' m'},
+ xr:{n:[-1,0,0],min:-1,max:35.5,v:25,f:v=>'x = '+v.toFixed(2).replace('.',',')+' m'},
+ xl:{n:[1,0,0],min:-1,max:35.5,v:9,f:v=>'x = '+v.toFixed(2).replace('.',',')+' m'},
+ yb:{n:[0,0,1],min:-0.5,max:10,v:5,f:v=>'y = '+v.toFixed(2).replace('.',',')+' m'},
+ yf:{n:[0,0,-1],min:-0.5,max:10,v:2,f:v=>'y = '+v.toFixed(2).replace('.',',')+' m'}};
+let cutOn=false;
+for(const k in CUTS){const C=CUTS[k];C.on=false;const n=new THREE.Vector3(...C.n);C.pl=new THREE.Plane(n,0);
+  // keep side: n·p + c >= 0 ; top: -y+v ; bot: y-v ; xr: -x+v ; xl: x-v ; yb (y=-z): z+v ; yf: -z-v
+  C.sg=(k==='top'||k==='xr'||k==='yb')?1:-1;
+  const row=document.querySelector(`#cutbar .cr[data-k="${k}"]`);C.row=row;C.inp=row.querySelector('input');C.lab=row.querySelector('.cv');C.btn=row.querySelector('.cb');
+  C.inp.min=C.min;C.inp.max=C.max;C.inp.value=C.v;
+  C.inp.addEventListener('input',e=>{C.v=+e.target.value;if(!C.on)setCutOn(k,true);else applyCuts()});
+  C.btn.onclick=()=>setCutOn(k,!C.on);}
+function setCutOn(k,on){const C=CUTS[k];C.on=on;C.btn.setAttribute('aria-pressed',on);C.row.classList.toggle('on',on);applyCuts()}
+function activeCuts(){return cutOn?Object.values(CUTS).filter(C=>C.on).map(C=>C.pl):[]}
+function applyCuts(){for(const k in CUTS){const C=CUTS[k];C.pl.constant=C.sg*C.v;C.lab.textContent=C.f(C.v)}
+  renderer.clippingPlanes=activeCuts();needs=true}
+function setCut(v){const C=CUTS.top;C.v=Math.max(C.min,Math.min(C.max,+v));C.inp.value=C.v;setCutOn('top',true)}
+$('tCut').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);$('cutbar').hidden=!on;cutOn=on;
+  if(on&&!Object.values(CUTS).some(C=>C.on))setCutOn('top',true);else applyCuts();if(on){$('measbar').hidden=true}};
+$('cutbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.h!==undefined)setCut(t.dataset.h);else if(t.id==='cutAll'){for(const k in CUTS)setCutOn(k,false)}});
+applyCuts();
 
 $('sheetT').onclick=()=>{const o=$('sheet').classList.toggle('open');$('sheetT').setAttribute('aria-expanded',o)};
 
@@ -279,9 +293,37 @@ renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]
 renderer.domElement.addEventListener('pointerup',e=>{
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
   const r=renderer.domElement.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
-  ray.setFromCamera(pt,cam);const hit=ray.intersectObjects(els.filter(x=>x.mesh.visible).map(x=>x.mesh),false).find(h=>!renderer.clippingPlanes.length||cutPlane.distanceToPoint(h.point)>=-1e-3);
+  ray.setFromCamera(pt,cam);const hit=ray.intersectObjects(els.filter(x=>x.mesh.visible).map(x=>x.mesh),false).find(h=>renderer.clippingPlanes.every(p=>p.distanceToPoint(h.point)>=-1e-3));
+  if(measOn){measClick(hit,e);return}
   select(hit?hit.object.userData.e:null);
 });
+let measOn=false,mPend=null;const MEAS=[];const mGroup=new THREE.Group();mGroup.renderOrder=999;scene.add(mGroup);
+const mPtMat=new THREE.PointsMaterial({color:0xff6f59,size:9,sizeAttenuation:false,depthTest:false,transparent:true});
+const mLnMat=new THREE.LineBasicMaterial({color:0xff6f59,depthTest:false,transparent:true});
+const fmt=v=>v.toFixed(3).replace('.',',');
+function mkPt(p){const g=new THREE.BufferGeometry().setFromPoints([p]);const o=new THREE.Points(g,mPtMat);o.renderOrder=999;mGroup.add(o);return o}
+function snap(hit,ev){const p=hit.point.clone();const m=hit.object;if(!hit.face)return p;const pos=m.geometry.attributes.position;
+  const r=renderer.domElement.getBoundingClientRect();let best=null,bd=14;
+  for(const i of [hit.face.a,hit.face.b,hit.face.c]){const v=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld);
+    const s=v.clone().project(cam);const sx=(s.x+1)/2*r.width+r.left,sy=(1-s.y)/2*r.height+r.top;const d=Math.hypot(sx-ev.clientX,sy-ev.clientY);
+    if(d<bd){bd=d;best=v}}
+  return best||p}
+function measClick(hit,ev){if(!hit)return;const p=snap(hit,ev);
+  if(!mPend){mPend={a:p,pa:mkPt(p)};$('mtxt').textContent='Primer punto marcado. Tocá el segundo punto.';needs=true;return}
+  const a=mPend.a,b=p;const pb=mkPt(b);const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),mLnMat);ln.renderOrder=999;mGroup.add(ln);
+  const lab=document.createElement('div');lab.className='mlab';const d=a.distanceTo(b);lab.textContent=fmt(d)+' m';view.appendChild(lab);
+  const M={a,b,objs:[mPend.pa,pb,ln],lab};MEAS.push(M);mPend=null;
+  const dx=Math.abs(b.x-a.x),dy=Math.abs(b.z-a.z),dz=Math.abs(b.y-a.y);
+  $('mtxt').innerHTML=`Distancia: <b>${fmt(d)} m</b><br>ΔX ${fmt(dx)} · ΔY ${fmt(dy)} · ΔZ ${fmt(dz)} m<br><small>Tocá otros dos puntos para una nueva medida.</small>`;needs=true}
+function updLabels(){const r=view.getBoundingClientRect(),c=renderer.domElement.getBoundingClientRect();
+  for(const M of MEAS){const m=M.a.clone().add(M.b).multiplyScalar(.5).project(cam);const vis=m.z<1;M.lab.style.display=vis?'':'none';
+    M.lab.style.left=((m.x+1)/2*c.width+c.left-r.left)+'px';M.lab.style.top=((1-m.y)/2*c.height+c.top-r.top)+'px'}}
+function rmMeas(M){M.objs.forEach(o=>{mGroup.remove(o);o.geometry.dispose()});M.lab.remove()}
+$('mUndo').onclick=()=>{if(mPend){mGroup.remove(mPend.pa);mPend=null}else{const M=MEAS.pop();if(M)rmMeas(M)}$('mtxt').textContent='Tocá dos puntos del modelo para medir.';needs=true};
+$('mClr').onclick=()=>{if(mPend){mGroup.remove(mPend.pa);mPend=null}while(MEAS.length)rmMeas(MEAS.pop());$('mtxt').textContent='Tocá dos puntos del modelo para medir. Los puntos se ajustan a los vértices cercanos.';needs=true};
+$('tMed').onclick=e=>{measOn=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',measOn);$('measbar').hidden=!measOn;
+  if(measOn){$('cutbar').hidden=true;select(null)}else if($('tCut').getAttribute('aria-pressed')==='true')$('cutbar').hidden=false;
+  renderer.domElement.style.cursor=measOn?'crosshair':'';needs=true};
 function select(e){selected=e;const p=$('pop');
   if(!e){p.style.display='none';paint();return}
   $('popT').textContent=e.nombre;const it=ITEMS.find(i=>i[0]===e.it);
