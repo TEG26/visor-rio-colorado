@@ -73,7 +73,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
     <button id="tFit">Encuadrar</button>
   </div>
   <div id="cutbar" hidden><div class="r"><span>Corte horizontal</span><b id="cutv">+1,20 m</b></div><input type="range" id="cut" min="-2" max="9" step="0.05" value="1.2" aria-label="Altura del plano de corte"><div class="pr"><button data-h="-0.6">Fund.</button><button data-h="1.2">PB</button><button data-h="4.0">PA</button><button data-h="6.4">Techo</button></div></div>
-  <div class="legend"><span><i style="background:#c9d3cf;opacity:.6"></i>Pendiente</span><span><i style="background:#7d858b"></i>Hormigón ejecutado</span><span><i style="background:#b4583c"></i>Mampostería ejecutada</span><span><i style="background:#2f5d8a"></i>Metálica ejecutada</span><span><i style="background:#afaca7"></i>Chapa colocada</span><span><i style="background:linear-gradient(90deg,#dcd6cc,#bcbcbc,#ddc8bb)"></i>Terminaciones (colores SketchUp)</span></div>
+  <div class="legend"><span><i style="background:#c9d3cf;opacity:.6"></i>Pendiente</span><span><i style="background:#7d858b"></i>Hormigón ejecutado</span><span><i style="background:#b4583c"></i>Mampostería ejecutada</span><span><i style="background:#2f5d8a"></i>Metálica ejecutada</span><span><i style="background:#dde1e5"></i>Chapa galvanizada colocada</span><span><i style="background:linear-gradient(90deg,#dcd6cc,#bcbcbc,#ddc8bb)"></i>Terminaciones (colores SketchUp)</span></div>
   <div id="pop"><button class="x" id="popX" aria-label="Cerrar">×</button><h3 id="popT"></h3><p id="popD"></p>
     <div class="b"><button data-s="auto">Según % del ítem</button><button data-s="hecho">Ejecutado</button><button data-s="pend">Pendiente</button></div></div>
 </div>
@@ -163,7 +163,7 @@ const ITEMS=[
  ['rfI','Revoque fino interior','Avance de arriba hacia abajo','r'],['rfE','Revoque fino exterior','Avance de arriba hacia abajo','r'],
  ['pintI','Pintura interior','Colores del SketchUp · de arriba hacia abajo','p'],['pintE','Pintura exterior','Colores del SketchUp · de arriba hacia abajo','p'],
  ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['aad','Desagüe de equipos AA','Tramo vertical en muro · destino a confirmar','a'],['tanque','Tanques de agua 1000 L','Rotoplas Flat Ø1,56 × 0,89 · losa +7.00','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
-const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xafaca7,a:0xffffff,p:0xffffff,e:0xf2f1ec}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xc9d6dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea};
+const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xdde1e5,a:0xffffff,p:0xffffff,e:0xf2f1ec}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xd3d8dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const $=id=>document.getElementById(id);
 
@@ -194,7 +194,7 @@ new MutationObserver(bg).observe(document.documentElement,{attributes:true,attri
 const mats={};
 const ghost=new THREE.MeshStandardMaterial({color:0xf4f1ea,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
 for(const k of 'hmscape'){
-  mats[k+'d']=new THREE.MeshStandardMaterial({color:DONE[k],roughness:.85,flatShading:true,vertexColors:k==='a'||k==='p',side:(k==='a'||k==='p')?THREE.DoubleSide:THREE.FrontSide});
+  mats[k+'d']=new THREE.MeshStandardMaterial({color:DONE[k],roughness:k==='c'?.38:.85,metalness:k==='c'?.25:0,flatShading:k!=='c',vertexColors:k==='a'||k==='p',side:(k==='a'||k==='p')?THREE.DoubleSide:THREE.FrontSide});
   mats[k+'p']=new THREE.MeshStandardMaterial({color:PEND[k],transparent:true,opacity:k==='p'?.12:.22,depthWrite:false,roughness:1,flatShading:true,side:THREE.DoubleSide});
   mats[k+'o']=new THREE.MeshStandardMaterial({color:k==='m'?0xece8e0:k==='c'?0xd5dde1:k==='p'?0xf3eee6:0xdcdedd,roughness:.95,flatShading:true,side:THREE.DoubleSide});
 }
@@ -285,10 +285,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 async function saveItem(id){if(!db){lsSet();return}try{await db.doc('avance/'+id).set({pct:pct[id],fecha:today()});stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
 async function saveOvr(id){if(!db){lsSet();return}try{const d=db.doc('estado/'+id);if(ovr[id])await d.set({s:ovr[id]});else await d.delete();stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
 async function connect(){
-  const t=setTimeout(()=>{if(!db)stEl.textContent='Versión web: el avance se guarda en este dispositivo.'},10000);
+  const t=setTimeout(()=>{if(!db)stEl.textContent='Versión web: el avance se guarda en este dispositivo.
   try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
   clearTimeout(t);
-  if(!db){const l=lsGet();if(l){Object.assign(pct,l.pct||{});Object.assign(ovr,l.ovr||{})}ITEMS.forEach(i=>setUI(i[0]));paint();stEl.textContent='Versión web: el avance se guarda en este dispositivo.';return}
+  if(!db){const l=lsGet();if(l){Object.assign(pct,l.pct||{});Object.assign(ovr,l.ovr||{})}ITEMS.forEach(i=>setUI(i[0]));paint();stEl.textContent='Versión web: el avance se guarda en este dispositivo.
   stEl.textContent='Conectado. El avance se guarda en línea.';
   db.collection('avance').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v&&typeof v.pct==='number'&&d.id in pct){pct[d.id]=v.pct;setUI(d.id)}}paint()},e=>stEl.textContent='Error leyendo avance: '+e.message);
   db.collection('estado').onSnapshot(s=>{for(const k in ovr)delete ovr[k];for(const d of s.docs){const v=d.data();if(v&&(v.s==='hecho'||v.s==='pend'))ovr[d.id]=v.s}paint()},()=>{});
@@ -307,7 +307,7 @@ fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.ma
   const nodes={};struct.traverse(o=>{if(o.isMesh&&info[o.name])nodes[o.name]=o;else if(o.isMesh&&o.parent&&info[o.parent.name])nodes[o.parent.name]=o});
   for(const id in info){const m=nodes[id];if(!m)continue;const e=info[id];const it=ITEMS.find(i=>i[0]===e.it);if(!it)continue;
     e.k=it[3];e.mesh=m;m.userData.e=e;
-    e.edge=(e.k==='m'||e.k==='a'||e.k==='p')?new THREE.Object3D():new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),edgeP);m.add(e.edge);
+    e.edge=(e.k==='m'||e.k==='a'||e.k==='p'||e.k==='c')?new THREE.Object3D():new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),edgeP);m.add(e.edge);
     (byItem[e.it]=byItem[e.it]||[]).push(e);els.push(e);byId[id]=e}
   const RC={rg:0x9c978d,rf:0xdcd8cf};
   const mkFill=(e,mDbase,order)=>{const g=e.mesh.geometry;g.computeBoundingBox();e.y0=g.boundingBox.min.y;e.y1=g.boundingBox.max.y;
