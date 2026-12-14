@@ -194,11 +194,11 @@ new MutationObserver(bg).observe(document.documentElement,{attributes:true,attri
 const mats={};
 const ghost=new THREE.MeshStandardMaterial({color:0xf4f1ea,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
 for(const k of 'hmscape'){
-  mats[k+'d']=new THREE.MeshStandardMaterial({color:DONE[k],roughness:k==='c'?.38:.85,metalness:k==='c'?.25:0,flatShading:k!=='c',vertexColors:k==='a'||k==='p',side:(k==='a'||k==='p')?THREE.DoubleSide:THREE.FrontSide});
+  mats[k+'d']=new THREE.MeshStandardMaterial({color:DONE[k],roughness:k==='c'?.38:.85,metalness:k==='c'?.25:0,flatShading:k!=='c'&&k!=='p',vertexColors:k==='a'||k==='p',side:(k==='a'||k==='p')?THREE.DoubleSide:THREE.FrontSide});
   mats[k+'p']=new THREE.MeshStandardMaterial({color:PEND[k],transparent:true,opacity:k==='p'?.12:.22,depthWrite:false,roughness:1,flatShading:true,side:THREE.DoubleSide});
   mats[k+'o']=new THREE.MeshStandardMaterial({color:k==='m'?0xece8e0:k==='c'?0xd5dde1:k==='p'?0xf3eee6:0xdcdedd,roughness:.95,flatShading:true,side:THREE.DoubleSide});
 }
-mats.ad2=mats.ad.clone();mats.ad2.polygonOffset=true;mats.ad2.polygonOffsetFactor=-1;mats.ad2.polygonOffsetUnits=-2;
+mats.ad2=mats.ad.clone();mats.ad2.polygonOffset=true;mats.ad2.polygonOffsetFactor=0;mats.ad2.polygonOffsetUnits=-3;
 mats.mpaint=new THREE.MeshStandardMaterial({color:0xb9b6b1,roughness:.9,flatShading:true});
 mats.sel=new THREE.MeshStandardMaterial({color:0xff6f59,emissive:0x661c10,flatShading:true});
 const edgeD=new THREE.LineBasicMaterial({color:0x2b3330,transparent:true,opacity:.35});
@@ -222,8 +222,9 @@ function paint(){
     const list=byItem[it[0]]||[];const n=Math.round(list.length*pct[it[0]]/100);
     let d=0;
     if(FILL.has(it[0])){let fs=0;
-      for(const e of list){const f=fillF(e);fs+=f;T.a[0]+=1;T.a[1]+=f;const yt=e.y1-f*(e.y1-e.y0);e.pD.constant=-yt;e.pP.constant=yt;
-        const on=vis[it[0]];e.mesh.visible=on&&f>0;e.mesh.material=selected===e?mats.sel:e.mD;
+      for(const e of list){const f=fillF(e);fs+=f;T.a[0]+=1;T.a[1]+=f;const yt=e.y1-f*(e.y1-e.y0);e.pD.constant=-yt;e.pP.constant=yt;let cov=false;
+        if(e.up){const u=e.up,uf=vis[u.it]?fillF(u):0,uy=u.y1-uf*(u.y1-u.y0);const uu=u.up,uuf=uu&&vis[uu.it]?fillF(uu):0,uuy=uu?uu.y1-uuf*(uu.y1-uu.y0):e.y1;const top=Math.min(uy,uuy);e.pU.constant=top;cov=top<=yt+1e-4}
+        const on=vis[it[0]];e.mesh.visible=on&&f>0&&!cov;e.mesh.material=selected===e?mats.sel:e.mD;
         e.mesh2.visible=on&&f<1&&showPend&&e.k==='p';e.mesh2.material=pendMode===1?e.mO:e.mP;}
       const r=document.querySelector(`[data-real="${it[0]}"]`);if(r)r.textContent=list.length?`${pct[it[0]]} % de altura · ${list.length} paños`:'';continue}
     for(const e of list){e.autoN=n;const done=isDone(e);if(done)d++;
@@ -312,16 +313,17 @@ fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.ma
   const RC={rg:0x9c978d,rf:0xdcd8cf};
   const mkFill=(e,mDbase,order)=>{const g=e.mesh.geometry;g.computeBoundingBox();e.y0=g.boundingBox.min.y;e.y1=g.boundingBox.max.y;
     e.pD=new THREE.Plane(new THREE.Vector3(0,1,0),0);e.pP=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
-    e.mD=mDbase.clone();e.mD.clippingPlanes=[e.pD];e.mD.polygonOffset=true;e.mD.polygonOffsetFactor=-order;e.mD.polygonOffsetUnits=-order*2;
-    e.mP=mats.pp.clone();e.mP.clippingPlanes=[e.pP];e.mO=mats.po.clone();e.mO.clippingPlanes=[e.pP];e.mO.polygonOffset=true;e.mO.polygonOffsetFactor=-order;e.mO.polygonOffsetUnits=-order*2;
+    e.mD=mDbase.clone();e.mD.clippingPlanes=[e.pD];e.mD.polygonOffset=true;e.mD.polygonOffsetFactor=0;e.mD.polygonOffsetUnits=-order*4;
+    e.mP=mats.pp.clone();e.mP.clippingPlanes=[e.pP];e.mO=mats.po.clone();e.mO.clippingPlanes=[e.pP];e.mO.polygonOffset=true;e.mO.polygonOffsetFactor=0;e.mO.polygonOffsetUnits=-order*4;
     e.mesh2=new THREE.Mesh(g,e.mP);e.mesh.parent.add(e.mesh2);e.mesh2.position.copy(e.mesh.position);e.mesh2.quaternion.copy(e.mesh.quaternion);e.mesh2.scale.copy(e.mesh.scale)};
+  let rgPrev=null;
   for(const k of ['pintI','pintE'])for(const e of (byItem[k]||[])){
     mkFill(e,mats.pd,3);
     for(const [pre,ord] of [['rg',1],['rf',2]]){const it2=pre+(k==='pintI'?'I':'E');
       const r={id:pre.toUpperCase()+'_'+e.id,it:it2,nombre:e.nombre.replace('Pintura',pre==='rg'?'Revoque grueso':'Revoque fino'),piso:e.piso,vol:0,mat:'',k:'r'};
       const mm=new THREE.Mesh(e.mesh.geometry,mats.pp);e.mesh.parent.add(mm);mm.position.copy(e.mesh.position);mm.quaternion.copy(e.mesh.quaternion);mm.scale.copy(e.mesh.scale);
       r.mesh=mm;mm.userData.e=r;r.edge=new THREE.Object3D();mm.add(r.edge);
-      mkFill(r,new THREE.MeshStandardMaterial({color:RC[pre],roughness:.95,flatShading:true,side:THREE.DoubleSide}),ord);
+      mkFill(r,new THREE.MeshStandardMaterial({color:RC[pre],roughness:.95,flatShading:false,side:THREE.DoubleSide}),ord);r.pU=new THREE.Plane(new THREE.Vector3(0,-1,0),1e3);r.mD.clippingPlanes.push(r.pU);r.up=e;if(pre==='rf')rgPrev.up=r;else rgPrev=r;
       (byItem[it2]=byItem[it2]||[]).push(r);els.push(r);byId[r.id]=r}}
   for(const k in byItem)byItem[k].forEach((e,i)=>e.rank=i);
   {const gp=new THREE.PlaneGeometry(37.8,19.8);gp.rotateX(-Math.PI/2);const gm=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({color:0xc9c3b5,roughness:1,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));gm.position.set(15.7,0.03,-5.85);gm.renderOrder=-1;struct.add(gm)}
