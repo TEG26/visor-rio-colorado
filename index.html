@@ -211,8 +211,8 @@ for(const k of 'hmscape'){
   mats[k+'p']=new THREE.MeshStandardMaterial({color:PEND[k],transparent:true,opacity:k==='p'?.12:.22,depthWrite:false,roughness:1,flatShading:true,side:THREE.DoubleSide});
   mats[k+'o']=new THREE.MeshStandardMaterial({color:k==='m'?0xece8e0:k==='c'?0xd5dde1:k==='p'?0xf3eee6:0xdcdedd,roughness:.95,flatShading:true,side:THREE.DoubleSide});
 }
-mats.ad2=mats.ad.clone();mats.ad2.polygonOffset=true;mats.ad2.polygonOffsetFactor=0;mats.ad2.polygonOffsetUnits=-3;
-mats.mpaint=new THREE.MeshStandardMaterial({color:0xb9b6b1,roughness:.9,flatShading:true});
+mats.ad.polygonOffset=true;mats.ad.polygonOffsetFactor=0;mats.ad.polygonOffsetUnits=-2;mats.ad2=mats.ad.clone();mats.ad2.polygonOffset=true;mats.ad2.polygonOffsetFactor=0;mats.ad2.polygonOffsetUnits=-3;
+mats.mpaint=new THREE.MeshStandardMaterial({color:0xa9a59c,roughness:.9,flatShading:true});
 mats.hR=new THREE.MeshStandardMaterial({color:0xc4c0b8,roughness:.9,flatShading:true});mats.sR=new THREE.MeshStandardMaterial({color:0x3b3f43,roughness:.55,metalness:.35,flatShading:true});mats.eR=mats.hR;
 mats.sel=new THREE.MeshStandardMaterial({color:0xff6f59,emissive:0x661c10,flatShading:true});
 const edgeD=new THREE.LineBasicMaterial({color:0x2b3330,transparent:true,opacity:.35});
@@ -232,6 +232,7 @@ function isDone(e){if(rnd)return true;const o=ovr[e.id];if(o==='hecho')return tr
 function paint(){
   const painted=new Set();for(const k of ['pintE','pintI'])for(const e of (byItem[k]||[])){if(fillF(e)>=1){const i=e.nombre.indexOf('· ');if(i>=0)painted.add(e.nombre.slice(i+2))}}
   const T={h:[0,0],m:[0,0],c:[0,0],a:[0,0]};
+  const masHide=rnd||(['rgE','rgI'].every(k=>(byItem[k]||[]).length&&(byItem[k]||[]).every(e=>fillF(e)>=1)));
   for(const it of ITEMS){
     const list=byItem[it[0]]||[];const n=Math.round(list.length*pct[it[0]]/100);
     let d=0;
@@ -243,7 +244,7 @@ function paint(){
       const r=document.querySelector(`[data-real="${it[0]}"]`);if(r)r.textContent=list.length?`${pct[it[0]]} % de altura · ${list.length} paños`:'';continue}
     for(const e of list){e.autoN=n;const done=isDone(e);if(done)d++;
       const g=(e.k==='s'||e.k==='e')?'h':(e.k==='p'||e.k==='r')?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
-      e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&painted.has(e.nombre))?mats.mpaint:(done&&(e.it==='otros'||e.it==='umbr'))?mats.ad2:(rnd&&mats[e.k+'R'])?mats[e.k+'R']:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
+      e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&(masHide||painted.has(e.nombre)))?mats.mpaint:(done&&(e.it==='otros'||e.it==='umbr'))?mats.ad2:(rnd&&mats[e.k+'R'])?mats[e.k+'R']:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
       e.edge.material=done?edgeD:edgeP;
       const on=V(it[0])&&(done||showPend)&&!(rnd&&deco&&(it[0]==='artef'||it[0]==='mesada'));e.mesh.visible=on;e.edge.visible=!rnd&&on&&(done||pendMode===0);}
     const r=document.querySelector(`[data-real="${it[0]}"]`);
