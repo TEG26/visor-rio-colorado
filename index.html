@@ -173,8 +173,8 @@ const ITEMS=[
  ['rgI','Revoque grueso interior','Avance de arriba hacia abajo','r'],['rgE','Revoque grueso exterior','Avance de arriba hacia abajo','r'],
  ['rfI','Revoque fino interior','Avance de arriba hacia abajo','r'],['rfE','Revoque fino exterior','Avance de arriba hacia abajo','r'],
  ['pintI','Pintura interior','Colores del SketchUp · de arriba hacia abajo','p'],['pintE','Pintura exterior','Colores del SketchUp · de arriba hacia abajo','p'],
- ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['clo','Desagües cloacales PA','Awaduct Ø110 / Ø63 / Ø40 · baños de planta alta','a'],['seco','Tabiques de construcción en seco 20 cm','Alojan ventilaciones y bajadas cloacales Ø110','a'],['ciels','Cielorraso suspendido bajo baños','Placa de yeso · tapa los desagües de PA · +2,45','a'],['tanque','Tanques de agua 1000 L','Rotoplas Flat Ø1,56 × 0,89 · losa +7.00','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
-const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xdde1e5,a:0xffffff,p:0xffffff,e:0xf2f1ec}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xd3d8dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea};
+ ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['clo','Desagües cloacales PA','Awaduct Ø110 / Ø63 / Ø40 · baños de planta alta','i'],['seco','Tabiques de construcción en seco 20 cm','Alojan ventilaciones y bajadas cloacales Ø110','a'],['ciels','Cielorraso suspendido bajo baños','Placa de yeso · tapa los desagües de PA · +2,45','a'],['tanque','Tanques de agua 1000 L','Rotoplas Flat Ø1,56 × 0,89 · losa +7.00','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
+const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xdde1e5,a:0xffffff,p:0xffffff,e:0xf2f1ec,i:0xffffff}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xd3d8dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea,i:0xb7c4c9};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const $=id=>document.getElementById(id);
 
@@ -206,8 +206,8 @@ new MutationObserver(bg).observe(document.documentElement,{attributes:true,attri
 
 const mats={};
 const ghost=new THREE.MeshStandardMaterial({color:0xf4f1ea,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
-for(const k of 'hmscape'){
-  mats[k+'d']=new THREE.MeshStandardMaterial({color:DONE[k],roughness:k==='c'?.38:.85,metalness:k==='c'?.25:0,flatShading:k!=='c'&&k!=='p',vertexColors:k==='a'||k==='p',side:(k==='a'||k==='p')?THREE.DoubleSide:THREE.FrontSide});
+for(const k of 'hmscapei'){
+  mats[k+'d']=new THREE.MeshStandardMaterial({color:DONE[k],roughness:k==='c'?.38:.85,metalness:k==='c'?.25:0,flatShading:k!=='c'&&k!=='p',vertexColors:k==='a'||k==='p'||k==='i',side:(k==='a'||k==='p'||k==='i')?THREE.DoubleSide:THREE.FrontSide});
   mats[k+'p']=new THREE.MeshStandardMaterial({color:PEND[k],transparent:true,opacity:k==='p'?.12:.22,depthWrite:false,roughness:1,flatShading:true,side:THREE.DoubleSide});
   mats[k+'o']=new THREE.MeshStandardMaterial({color:k==='m'?0xece8e0:k==='c'?0xd5dde1:k==='p'?0xf3eee6:0xdcdedd,roughness:.95,flatShading:true,side:THREE.DoubleSide});
 }
@@ -243,7 +243,7 @@ function paint(){
         e.mesh2.visible=on&&f<1&&showPend&&e.k==='p';e.mesh2.material=pendMode===1?e.mO:e.mP;}
       const r=document.querySelector(`[data-real="${it[0]}"]`);if(r)r.textContent=list.length?`${pct[it[0]]} % de altura · ${list.length} paños`:'';continue}
     for(const e of list){e.autoN=n;const done=isDone(e);if(done)d++;
-      const g=(e.k==='s'||e.k==='e')?'h':(e.k==='p'||e.k==='r')?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
+      const g=(e.k==='s'||e.k==='e')?'h':(e.k==='p'||e.k==='r'||e.k==='i')?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p'||e.k==='i')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
       e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&(masHide||painted.has(e.nombre)))?mats.mpaint:(done&&(e.it==='otros'||e.it==='umbr'))?mats.ad2:(rnd&&mats[e.k+'R'])?mats[e.k+'R']:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
       e.edge.material=done?edgeD:edgeP;
       const on=V(it[0])&&(done||showPend)&&!(rnd&&deco&&(it[0]==='artef'||it[0]==='mesada'));e.mesh.visible=on;e.edge.visible=!rnd&&on&&(done||pendMode===0);}
@@ -392,7 +392,7 @@ fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.ma
   const nodes={};struct.traverse(o=>{if(o.isMesh&&info[o.name])nodes[o.name]=o;else if(o.isMesh&&o.parent&&info[o.parent.name])nodes[o.parent.name]=o});
   for(const id in info){const m=nodes[id];if(!m)continue;const e=info[id];const it=ITEMS.find(i=>i[0]===e.it);if(!it)continue;
     e.k=it[3];e.mesh=m;m.userData.e=e;
-    e.edge=(e.k==='m'||e.k==='a'||e.k==='p'||e.k==='c')?new THREE.Object3D():new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),edgeP);m.add(e.edge);
+    e.edge=(e.k==='m'||e.k==='a'||e.k==='p'||e.k==='c'||e.k==='i')?new THREE.Object3D():new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),edgeP);m.add(e.edge);
     (byItem[e.it]=byItem[e.it]||[]).push(e);els.push(e);byId[id]=e}
   const RC={rg:0x9c978d,rf:0xdcd8cf};
   const mkFill=(e,mDbase,order)=>{const g=e.mesh.geometry;g.computeBoundingBox();e.y0=g.boundingBox.min.y;e.y1=g.boundingBox.max.y;
