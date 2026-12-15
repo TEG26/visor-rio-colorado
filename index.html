@@ -59,6 +59,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .tools{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
 .tools button[aria-pressed=true]{background:var(--top);color:#fff;border-color:var(--top)}
+body.rnd .legend{display:none}
 .legend{position:absolute;left:12px;right:12px;bottom:12px;width:max-content;max-width:calc(100% - 24px);font-size:12px!important;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 #pop{position:absolute;right:12px;top:12px;width:260px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 6px 24px #0002;display:none}
@@ -78,6 +79,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
     <button id="tPend" aria-pressed="true">Pendiente: transparente</button>
     <button id="tCut" aria-pressed="false">Corte</button>
     <button id="tMed" aria-pressed="false">Medir</button>
+    <button id="tRnd" aria-pressed="false">Render final</button>
     <button id="tFit">Encuadrar</button>
   </div>
   <div id="cutbar" hidden><div class="cr" data-k="top"><div class="ch"><button class="cb" aria-pressed="false">Quitar arriba (Z)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar arriba (Z)"><div class="pr"><button data-h="1.2">PB</button><button data-h="4.0">PA</button><button data-h="6.4">Techo</button></div></div><div class="cr" data-k="bot"><div class="ch"><button class="cb" aria-pressed="false">Quitar abajo (Z)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar abajo (Z)"></div><div class="cr" data-k="xr"><div class="ch"><button class="cb" aria-pressed="false">Quitar derecha (X)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar derecha (X)"></div><div class="cr" data-k="xl"><div class="ch"><button class="cb" aria-pressed="false">Quitar izquierda (X)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar izquierda (X)"></div><div class="cr" data-k="yb"><div class="ch"><button class="cb" aria-pressed="false">Quitar fondo (Y)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar fondo (Y)"></div><div class="cr" data-k="yf"><div class="ch"><button class="cb" aria-pressed="false">Quitar frente (Y)</button><b class="cv"></b></div><input type="range" step="0.05" aria-label="Quitar frente (Y)"></div><div class="pr"><button id="cutAll">Quitar todos los cortes</button></div></div>
@@ -177,6 +179,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=id=>document.getElementById(id);
 
 // state
+let rnd=false;const V=k=>rnd||vis[k];
 const pct={}, ovr={}; ITEMS.forEach(i=>pct[i[0]]=0);
 const vis={}; ITEMS.forEach(i=>vis[i[0]]=true);
 let pendMode=0; const PM=['transparente','sólido','oculto']; let showPend=true, arqMode=1; const ARQ=['apagada','transparente','sólida'];
@@ -191,11 +194,12 @@ const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,0.1,500);
 const ctl=new OrbitControls(cam,renderer.domElement); ctl.enableDamping=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9690,1.15));
-const sun=new THREE.DirectionalLight(0xffffff,1.5); sun.position.set(20,30,25); scene.add(sun);
+const hemi=scene.children[scene.children.length-1];const sun=new THREE.DirectionalLight(0xffffff,1.5); sun.position.set(20,30,25); scene.add(sun);
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.shadow.mapSize.set(innerWidth<900?2048:4096,innerWidth<900?2048:4096);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:120});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;sun.target.position.set(17,0,-5);scene.add(sun.target);
 let needs=true; ctl.addEventListener('change',()=>needs=true);
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();needs=true}
 new ResizeObserver(resize).observe(view);
-function bg(){const d=matchMedia('(prefers-color-scheme: dark)').matches,t=document.documentElement.dataset.theme;scene.background=new THREE.Color((t==='dark'||(!t&&d))?0x0e1211:0xeef2f0);needs=true}
+function bg(){if(rnd){scene.background=new THREE.Color(0xcfe0ec);needs=true;return}const d=matchMedia('(prefers-color-scheme: dark)').matches,t=document.documentElement.dataset.theme;scene.background=new THREE.Color((t==='dark'||(!t&&d))?0x0e1211:0xeef2f0);needs=true}
 bg(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
 new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 (function loop(){requestAnimationFrame(loop);ctl.update();if(needs){renderer.render(scene,cam);needs=false;try{updLabels()}catch(e){}}})();
@@ -209,6 +213,7 @@ for(const k of 'hmscape'){
 }
 mats.ad2=mats.ad.clone();mats.ad2.polygonOffset=true;mats.ad2.polygonOffsetFactor=0;mats.ad2.polygonOffsetUnits=-3;
 mats.mpaint=new THREE.MeshStandardMaterial({color:0xb9b6b1,roughness:.9,flatShading:true});
+mats.hR=new THREE.MeshStandardMaterial({color:0xc4c0b8,roughness:.9,flatShading:true});mats.sR=new THREE.MeshStandardMaterial({color:0x3b3f43,roughness:.55,metalness:.35,flatShading:true});mats.eR=mats.hR;
 mats.sel=new THREE.MeshStandardMaterial({color:0xff6f59,emissive:0x661c10,flatShading:true});
 const edgeD=new THREE.LineBasicMaterial({color:0x2b3330,transparent:true,opacity:.35});
 const edgeP=new THREE.LineBasicMaterial({color:0x7f918a,transparent:true,opacity:.35});
@@ -222,8 +227,8 @@ function fit(){
 }
 
 const FILL=new Set(['rgI','rgE','rfI','rfE','pintI','pintE']);
-function fillF(e){const o=ovr[e.id];if(o==='hecho')return 1;if(o==='pend')return 0;return pct[e.it]/100}
-function isDone(e){const o=ovr[e.id];if(o==='hecho')return true;if(o==='pend')return false;return e.rank<e.autoN}
+function fillF(e){if(rnd)return 1;const o=ovr[e.id];if(o==='hecho')return 1;if(o==='pend')return 0;return pct[e.it]/100}
+function isDone(e){if(rnd)return true;const o=ovr[e.id];if(o==='hecho')return true;if(o==='pend')return false;return e.rank<e.autoN}
 function paint(){
   const painted=new Set();for(const k of ['pintE','pintI'])for(const e of (byItem[k]||[])){if(fillF(e)>=1){const i=e.nombre.indexOf('· ');if(i>=0)painted.add(e.nombre.slice(i+2))}}
   const T={h:[0,0],m:[0,0],c:[0,0],a:[0,0]};
@@ -232,18 +237,19 @@ function paint(){
     let d=0;
     if(FILL.has(it[0])){let fs=0;
       for(const e of list){const f=fillF(e);fs+=f;T.a[0]+=1;T.a[1]+=f;const yt=e.y1-f*(e.y1-e.y0);e.pD.constant=-yt;e.pP.constant=yt;let cov=false;
-        if(e.up){const u=e.up,uf=vis[u.it]?fillF(u):0,uy=u.y1-uf*(u.y1-u.y0);const uu=u.up,uuf=uu&&vis[uu.it]?fillF(uu):0,uuy=uu?uu.y1-uuf*(uu.y1-uu.y0):e.y1;const top=Math.min(uy,uuy);e.pU.constant=top;cov=top<=yt+1e-4}
-        const on=vis[it[0]];e.mesh.visible=on&&f>0&&!cov;e.mesh.material=selected===e?mats.sel:e.mD;
+        if(e.up){const u=e.up,uf=V(u.it)?fillF(u):0,uy=u.y1-uf*(u.y1-u.y0);const uu=u.up,uuf=uu&&V(uu.it)?fillF(uu):0,uuy=uu?uu.y1-uuf*(uu.y1-uu.y0):e.y1;const top=Math.min(uy,uuy);e.pU.constant=top;cov=top<=yt+1e-4}
+        const on=V(it[0]);e.mesh.visible=on&&f>0&&!cov;e.mesh.material=selected===e?mats.sel:e.mD;
         e.mesh2.visible=on&&f<1&&showPend&&e.k==='p';e.mesh2.material=pendMode===1?e.mO:e.mP;}
       const r=document.querySelector(`[data-real="${it[0]}"]`);if(r)r.textContent=list.length?`${pct[it[0]]} % de altura · ${list.length} paños`:'';continue}
     for(const e of list){e.autoN=n;const done=isDone(e);if(done)d++;
       const g=(e.k==='s'||e.k==='e')?'h':(e.k==='p'||e.k==='r')?'a':e.k, w=(e.k==='c'||e.k==='a'||e.k==='p')?1:e.vol; T[g][0]+=w;if(done)T[g][1]+=w;
-      e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&painted.has(e.nombre))?mats.mpaint:(done&&(e.it==='otros'||e.it==='umbr'))?mats.ad2:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
+      e.mesh.material=selected===e?mats.sel:(done&&e.k==='m'&&painted.has(e.nombre))?mats.mpaint:(done&&(e.it==='otros'||e.it==='umbr'))?mats.ad2:(rnd&&mats[e.k+'R'])?mats[e.k+'R']:mats[e.k+(done?'d':(pendMode===1?'o':'p'))];
       e.edge.material=done?edgeD:edgeP;
-      const on=vis[it[0]]&&(done||showPend);e.mesh.visible=on;e.edge.visible=on&&(done||pendMode===0);}
+      const on=V(it[0])&&(done||showPend);e.mesh.visible=on;e.edge.visible=!rnd&&on&&(done||pendMode===0);}
     const r=document.querySelector(`[data-real="${it[0]}"]`);
     if(r)r.textContent=list.length?`${d} de ${list.length} ejec.`:'';
   }
+  if(rnd){needs=true;return}
   const f=g=>T[g][0]?(T[g][1]/T[g][0]*100).toFixed(1)+' %':'–';
   $('gpct').textContent=f('h');$('mpct').textContent=f('m');$('cpct').textContent=f('c');$('apct').textContent=f('a');$('sheetK').textContent='Estructura '+f('h');
   $('gbar').firstElementChild.style.width=(T.h[0]?T.h[1]/T.h[0]*100:0)+'%';
@@ -261,6 +267,16 @@ $('tPend').onclick=e=>{pendMode=(pendMode+1)%3;showPend=pendMode<2;e.target.text
 function arqApply(){const b=$('tArq');b.textContent='Arquitectura: '+(arqMode?'visible':'oculta');b.setAttribute('aria-pressed',!!arqMode);for(const it of ITEMS)if('mapr'.includes(it[3])){vis[it[0]]=!!arqMode;const eb=document.querySelector(`[data-eye="${it[0]}"]`);if(eb)eb.setAttribute('aria-pressed',vis[it[0]])}paint()}
 $('tArq').onclick=()=>{arqMode=arqMode?0:1;arqApply()};
 $('tFit').onclick=fit;
+function setRender(on){rnd=on;const b=$('tRnd');b.setAttribute('aria-pressed',on);b.textContent='Render final';
+  document.body.classList.toggle('rnd',on);
+  renderer.shadowMap.enabled=on;sun.castShadow=on;sun.intensity=on?2.1:1.5;sun.position.copy(on?new THREE.Vector3(2,32,30):new THREE.Vector3(20,30,25));
+  hemi.intensity=on?1.45:1.15;hemi.color.setHex(on?0xe3eef8:0xffffff);hemi.groundColor.setHex(on?0x7d7562:0x8a9690);
+  renderer.toneMapping=on?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=on?1.15:1;
+  for(const e of els){e.mesh.castShadow=on;e.mesh.receiveShadow=on;if(e.mesh2){e.mesh2.castShadow=false}}
+  const g=window.__ground;if(g){g.material.transparent=!on;g.material.opacity=on?1:.55;g.material.depthWrite=on;g.material.color.setHex(on?0xb3aa94:0xc9c3b5);g.scale.set(on?3:1,1,on?3:1);g.receiveShadow=on;g.material.needsUpdate=true}
+  scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true});
+  if(on)select(null);bg();paint()}
+$('tRnd').onclick=()=>setRender(!rnd);
 const CUTS={top:{n:[0,-1,0],min:-2,max:9,v:4.0,f:v=>(v>=0?'+':'')+v.toFixed(2).replace('.',',')+' m'},
  bot:{n:[0,1,0],min:-2,max:9,v:2.9,f:v=>(v>=0?'+':'')+v.toFixed(2).replace('.',',')+' m'},
  xr:{n:[-1,0,0],min:-1,max:35.5,v:25,f:v=>'x = '+v.toFixed(2).replace('.',',')+' m'},
@@ -381,7 +397,7 @@ fetch('modelos.json').then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.ma
       mkFill(r,new THREE.MeshStandardMaterial({color:RC[pre],roughness:.95,flatShading:false,side:THREE.DoubleSide}),ord);r.pU=new THREE.Plane(new THREE.Vector3(0,-1,0),1e3);r.mD.clippingPlanes.push(r.pU);r.up=e;if(pre==='rf')rgPrev.up=r;else rgPrev=r;
       (byItem[it2]=byItem[it2]||[]).push(r);els.push(r);byId[r.id]=r}}
   for(const k in byItem)byItem[k].forEach((e,i)=>e.rank=i);
-  {const gp=new THREE.PlaneGeometry(37.8,19.8);gp.rotateX(-Math.PI/2);const gm=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({color:0xc9c3b5,roughness:1,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));gm.position.set(15.7,0.03,-5.85);gm.renderOrder=-1;struct.add(gm)}
+  {const gp=new THREE.PlaneGeometry(37.8,19.8);gp.rotateX(-Math.PI/2);const gm=window.__ground=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({color:0xc9c3b5,roughness:1,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));gm.position.set(15.7,0.03,-5.85);gm.renderOrder=-1;struct.add(gm)}
   $("load").remove();fit();paint();connect();
 }).catch(e=>{$('load').textContent='No se pudo cargar el modelo: '+e.message});
 }
