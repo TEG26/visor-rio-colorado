@@ -133,6 +133,14 @@ aside .note{color:var(--mut);font-size:13px;margin:0 0 12px}
 .grp>summary .gname{flex:1}
 .grp>summary .gcnt{font-weight:400;font-size:.8em;opacity:.65}
 .grp.g0>summary{font-size:1.02em}
+#webbox{margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#webBtn{width:100%;font:inherit;font-size:14px;font-weight:600;padding:9px 10px;border-radius:8px;border:1px solid var(--top);background:var(--top);color:#fff;cursor:pointer}
+#webBtn[aria-pressed="true"]{background:var(--bg);color:var(--ink);border-color:var(--line)}
+#webSt{font-size:12px;color:var(--mut);margin-top:6px;min-height:1em}
+.gweb{font-size:11px;font-weight:600;color:#fff;background:var(--top);border-radius:20px;padding:1px 7px;white-space:nowrap}
+.grp.lk>summary .gset{display:none}
+.it.lk input[type=range]{opacity:.55}
+.it.lk .nm small::after{content:' · avance desde la web';color:var(--top);font-weight:600}
 .grp>summary .gset{display:flex;gap:4px;margin-left:6px}
 .gbtn{font:inherit;font-size:12px;font-weight:600;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;min-width:3.4em}
 .gbtn:hover{border-color:var(--top)}
@@ -169,6 +177,7 @@ aside .note{color:var(--mut);font-size:13px;margin:0 0 12px}
   <button id="sheetT" aria-expanded="false"><span>Avance por ítem</span><b id="sheetK"></b><i>▲</i></button>
   <h2>Avance por ítem</h2>
   <p class="note">Cargá el % de cada ítem: los elementos se ponen sólidos en orden de obra. Tocá un elemento en el 3D para marcarlo a mano.</p>
+  <div id="webbox"><button id="webBtn" type="button" aria-pressed="false">Vincular con la web de gestión</button><div id="webSt"></div></div>
   <div id="items"></div>
   <div id="st">Conectando…</div>
 </aside>
@@ -287,19 +296,42 @@ function paint(){
 }
 
 // panel
-const GROUPS=[
- ['Estructura y obra gris',['bases','basesesc',['Columnas',['troncos','colpb','colpa','colsup']],['Vigas',['vfund','v290','v560','v700']],'vig','bov','l290','l700','muropb','muropa','mepb','mipb','mepa','mipa','medi','mesup','rgPB','rfPB','rgPA','rfPA','rgSUP','rfSUP','metal','chapas','zing','escal','contpb','carppb','carppa']],
- ['Arquitectura',['seco','cielpb','cielpa','ciels','eps','pisopb','pisopa','umbr','vent','puert','herr','cerco','solext','otros','pintI','pintE','mueb','rop','mesada']],
- ['Instalaciones',['clopb','clo','artef','eltab','elpb','elpa','plu','can','tanque','aa']]];
+/* Agrupación igual a la web de gestión (macrorubro → rubro → ítems del modelo).
+   Los nombres de rubro tienen que coincidir con los de la web para vincular el avance. */
+const MACROS=[
+ ['Fundaciones y estructura',[
+   ['Fundaciones',['bases','basesesc']],['Columnas Fund → PB',['troncos']],['Vigas de PB',['vfund']],
+   ['Columnas PB → Entrepiso',['colpb']],['Vigas de entrepiso',['v290']],['Losa alivianada',['vig','bov','l290']],
+   ['Columnas Entrepiso → Cubierta',['colpa']],['Vigas en nivel de cubierta',['v560']],['Columnas Cubierta → Tanque',['colsup']],
+   ['Vigas en nivel de tanque elevado de agua',['v700']],['Losas macizas de tanques de agua',['l700']],['Cubierta metalica',['metal','chapas','zing']]]],
+ ['Albañilería gruesa',[
+   ['Mampostería portante PB',['muropb']],['Mampostería portante PA',['muropa']],['Mampostería restante',['mepb','mipb','mepa','mipa','medi','mesup']],
+   ['Revoque grueso',['rgPB','rgPA','rgSUP']],['Revoque fino',['rfPB','rfPA','rfSUP']],['Contrapisos',['contpb']],['Carpetas de nivelacion',['carppb','carppa']]]],
+ ['Instalaciones',[['Instalación sanitaria',['clopb','clo','plu','can','tanque']],['Instalación eléctrica',['eltab','elpb','elpa','eps']]]],
+ ['Terminaciones',[['Cielorrasos',['cielpb','cielpa','ciels']],['Pisos y revestimientos',['pisopb','pisopa','umbr']],['Pintura',['pintI','pintE']],['Artefactos y grifería',['artef','mesada']]]],
+ ['Aberturas y herrería',[['Carpinterías',['vent','puert']],['Herrería',['herr']]]],
+ ['Exteriores y generales',[['Obras exteriores',['cerco','solext','otros']]]]];
+const SINRUBRO='Sin rubro vinculado';
+const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[→>\-]+/g,' ').replace(/\s+/g,' ').trim();
+const RUBRO_IDS={};MACROS.forEach(m=>m[1].forEach(([r,ids])=>RUBRO_IDS[nrm(r)]={nombre:r,ids}));
+let PANEL=MACROS;   // estructura mostrada (se reemplaza por la de la web al vincular)
 const ITM={};ITEMS.forEach(i=>ITM[i[0]]=i);
-const itHTML=id=>{const it=ITM[id];if(!it)return '';const [,nm,sub]=it;return `<div class="it"><div class="r1"><button class="eye" data-eye="${id}" aria-pressed="true" title="Mostrar u ocultar">👁</button><div class="nm">${nm}<small>${sub}</small></div><input type="number" min="0" max="100" step="1" value="0" data-n="${id}" aria-label="% ${nm}"></div><div class="r2"><input type="range" min="0" max="100" step="1" value="0" data-r="${id}" aria-label="% ${nm}"><span class="real" data-real="${id}"></span></div></div>`};
+const itHTML=id=>{const it=ITM[id];if(!it)return '';const [,nm,sub]=it;return `<div class="it"><div class="r1"><button class="eye" data-eye="${id}" aria-pressed="${vis[id]!==false}" title="Mostrar u ocultar">👁</button><div class="nm">${nm}<small>${sub}</small></div><input type="number" min="0" max="100" step="1" value="0" data-n="${id}" aria-label="% ${nm}"></div><div class="r2"><input type="range" min="0" max="100" step="1" value="0" data-r="${id}" aria-label="% ${nm}"><span class="real" data-real="${id}"></span></div></div>`};
 const GIDS={};let GOPEN={};try{GOPEN=JSON.parse(localStorage.getItem('grpOpen')||'{}')}catch(e){}
 const grpHTML=(name,list,lvl)=>{const key=name;const open=GOPEN[key]!==undefined?GOPEN[key]:(lvl===0);
   const ids=list.flat(3).filter(x=>ITM[x]);GIDS[key]=ids;
   const tools=lvl===0?`<div class="gtools"><div class="gsrch"><input type="search" placeholder="Buscar ítem en ${name}…" data-s="${key}" aria-label="Buscar ítem en ${name}" autocomplete="off"><div class="gsug" data-sug="${key}" hidden></div></div></div>`:'';
-  return `<details class="grp g${lvl}" data-g="${key}" ${open?'open':''}><summary><span class="gname">${name}</span><span class="gcnt">${ids.length} ítems</span><span class="gset"><button type="button" class="gbtn" data-gset="${key}" data-v="0" title="Llevar todo el grupo a 0 %">0 %</button><button type="button" class="gbtn" data-gset="${key}" data-v="100" title="Llevar todo el grupo a 100 %">100 %</button></span></summary><div class="gbody">${tools}${list.map(x=>Array.isArray(x)?grpHTML(x[0],x[1],lvl+1):itHTML(x)).join('')}</div></details>`};
-const placed=new Set(GROUPS.map(g=>g[1]).flat(3));
-$('items').innerHTML=GROUPS.map(g=>grpHTML(g[0],g[1],0)).join('')+(ITEMS.some(i=>!placed.has(i[0]))?grpHTML('Otros',ITEMS.filter(i=>!placed.has(i[0])).map(i=>i[0]),0):'');
+  return `<details class="grp g${lvl}" data-g="${key}" ${open?'open':''}><summary><span class="gname">${name}</span>${lvl===1?`<span class="gweb" data-gweb="${key}" hidden></span>`:''}<span class="gcnt">${ids.length} ${ids.length===1?'ítem':'ítems'}</span><span class="gset"><button type="button" class="gbtn" data-gset="${key}" data-v="0" title="Llevar todo el grupo a 0 %">0 %</button><button type="button" class="gbtn" data-gset="${key}" data-v="100" title="Llevar todo el grupo a 100 %">100 %</button></span></summary><div class="gbody">${tools}${list.map(x=>Array.isArray(x)?grpHTML(x[0],x[1],lvl+1):itHTML(x)).join('')}</div></details>`};
+function buildPanel(){
+  for(const k in GIDS)delete GIDS[k];
+  const placed=new Set(PANEL.map(m=>m[1].map(r=>r[1])).flat(3));
+  const rest=ITEMS.map(i=>i[0]).filter(id=>!placed.has(id));
+  const list=PANEL.map(m=>[m[0],m[1].map(([r,ids])=>[r,ids])]);
+  if(rest.length)list.push([SINRUBRO,rest]);
+  $('items').innerHTML=list.map(g=>grpHTML(g[0],g[1],0)).join('');
+  ITEMS.forEach(i=>{const n=document.querySelector(`[data-n="${i[0]}"]`);if(n)setUI(i[0])});
+  webMark();try{paint()}catch(e){}
+}
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function goItem(id){const row=document.querySelector(`[data-eye="${id}"]`).closest('.it');let d=row.parentElement.closest('details');while(d){d.open=true;d=d.parentElement.closest('details')}
   row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash');setTimeout(()=>{const n=row.querySelector('[data-n]');n.focus({preventScroll:true});n.select()},350)}
@@ -316,10 +348,90 @@ $('items').addEventListener('click',ev=>{const g=ev.target.closest('[data-go]');
   const b=ev.target.closest('[data-gset]');if(!b)return;ev.preventDefault();ev.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.gbtn.arm').forEach(x=>{x.classList.remove('arm');x.textContent=x.dataset.v+' %'});b.classList.add('arm');b.textContent='¿'+b.dataset.v+' %?';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('arm');b.textContent=b.dataset.v+' %'},3000);return}
   clearTimeout(b._t);b.classList.remove('arm');b.textContent=b.dataset.v+' %';const v=+b.dataset.v;
-  for(const id of GIDS[b.dataset.gset]){pct[id]=v;setUI(id);saveItem(id)}paint()},true);
+  for(const id of GIDS[b.dataset.gset]){if(WEB.on&&WEB.linked.has(id))continue;pct[id]=v;setUI(id);saveItem(id)}paint()},true);
 document.addEventListener('click',ev=>{if(!ev.target.closest('.gsrch'))document.querySelectorAll('.gsug').forEach(b=>b.hidden=true)});
 $('items').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.g){GOPEN[d.dataset.g]=d.open;try{localStorage.setItem('grpOpen',JSON.stringify(GOPEN))}catch(e){}}},true);
-function setUI(id){document.querySelector(`[data-n="${id}"]`).value=pct[id];document.querySelector(`[data-r="${id}"]`).value=pct[id]}
+/* ---------- Vínculo con la web de gestión (Firebase de la app de Río Colorado) ---------- */
+const FBCFG={apiKey:"AIzaSyDtFic6ccGboUbMwgEh8gzHQe2EFQDlGFg",authDomain:"riocolorado-1561b.firebaseapp.com",projectId:"riocolorado-1561b",storageBucket:"riocolorado-1561b.firebasestorage.app",messagingSenderId:"812780435699",appId:"1:812780435699:web:71052756d7f10c9552df86"};
+const WRAIZ='proyectos/rio-colorado';
+const WEB=window.WEB={on:false,user:null,data:{presupuesto:[],items:[],certificados:[]},estructura:null,pct:{},linked:new Set(),unsub:[],fb:null,t:null};
+function webCompute(){
+  const D=WEB.data,porId={};D.items.forEach(i=>porId[i.id]=i);
+  const tieneBase=it=>!!it&&Number(it.cantidadComputo)>0;
+  const compat=(it,r)=>tieneBase(it)&&(r.unidad||'')===(it.unidad||'')&&r.tipoPrecio!=='global';
+  const orden=(a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||String(a.aprobadoEl||'9999').localeCompare(String(b.aprobadoEl||'9999'))||(Number(a.numero)||0)-(Number(b.numero)||0)||String(a.id||'').localeCompare(String(b.id||''));
+  const est={};D.items.forEach(i=>est[i.id]={acc:0,pct:0});
+  D.certificados.filter(c=>c.estado==='aprobado').sort(orden).forEach(c=>(c.renglones||[]).forEach(r=>{const it=porId[r.itemId];if(!it||!est[it.id])return;const e=est[it.id];
+    if(compat(it,r)){e.acc+=Number(r.cantidad)||0;e.pct=Math.min(1,Math.max(0,e.acc/Number(it.cantidadComputo)))}
+    else if(r.avanceManual!==undefined&&r.avanceManual!==null&&r.avanceManual!==''){e.pct=Math.min(1,Math.max(0,Number(r.avanceManual)/100))}}));
+  const grupos={};D.items.filter(i=>i.activo!==false).forEach(it=>{if(it.rubro)(grupos[it.rubro]=grupos[it.rubro]||[]).push(it)});
+  const auto={};Object.keys(grupos).forEach(r=>{const its=grupos[r];const peso=i=>Number(i.moPresupUSD)>0?Number(i.moPresupUSD):0;
+    let W=its.reduce((s,i)=>s+peso(i),0);const ig=W<=0;if(ig)W=its.length;auto[r]=its.reduce((s,i)=>s+(ig?1:peso(i))*est[i.id].pct,0)/W*100});
+  const out={};
+  D.presupuesto.forEach(p=>{if(!p.rubro)return;out[nrm(p.rubro)]=auto[p.rubro]!==undefined?auto[p.rubro]:(Number(p.avance)||0)});
+  Object.keys(auto).forEach(r=>{if(!(nrm(r) in out))out[nrm(r)]=auto[r]});
+  return out;
+}
+function webApply(){
+  if(!WEB.on)return;
+  WEB.pct=webCompute();WEB.linked.clear();
+  // estructura de la web: mismo orden y nombres que la app
+  if(WEB.estructura){const used=new Set();const P=[];
+    WEB.estructura.forEach(m=>{const rs=[];(m.rubros||[]).forEach(r=>{const k=nrm(r);if(RUBRO_IDS[k]&&!used.has(k)){used.add(k);rs.push([r,RUBRO_IDS[k].ids])}});if(rs.length)P.push([m.nombre,rs])});
+    const sig=JSON.stringify(P);if(sig!==WEB.sig){WEB.sig=sig;PANEL=P;buildPanel()}}
+  PANEL.forEach(m=>m[1].forEach(([r,ids])=>{const v=WEB.pct[nrm(r)];if(v===undefined)return;const pv=Math.round(v);
+    ids.forEach(id=>{if(!(id in pct))return;WEB.linked.add(id);pct[id]=pv;setUI(id)})}));
+  webMark();paint();
+  const h=new Date();$('webSt').textContent='Vinculado'+(WEB.user?' como '+(WEB.user.displayName||WEB.user.email):'')+' · actualizado '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0');
+}
+function webMark(){
+  document.querySelectorAll('[data-gweb]').forEach(b=>{const v=WEB.on?WEB.pct[nrm(b.dataset.gweb)]:undefined;b.hidden=v===undefined;if(v!==undefined)b.textContent='web '+Math.round(v)+' %'});
+  document.querySelectorAll('#items .it').forEach(row=>{const id=row.querySelector('[data-n]').dataset.n;const lk=WEB.on&&WEB.linked.has(id);row.classList.toggle('lk',lk);row.querySelectorAll('[data-n],[data-r]').forEach(x=>x.disabled=lk)});
+  document.querySelectorAll('.grp.g1').forEach(d=>{const ids=GIDS[d.dataset.g]||[];const lk=WEB.on&&ids.length&&ids.every(i=>WEB.linked.has(i));d.classList.toggle('lk',!!lk)});
+  const b=$('webBtn');if(b){b.textContent=WEB.on?'Desvincular':'Vincular con la web de gestión';b.setAttribute('aria-pressed',WEB.on)}
+}
+async function webLoad(){
+  if(WEB.fb)return WEB.fb;
+  const [appMod,authMod,fsMod]=await Promise.all(['app','auth','firestore'].map(m=>import('https://www.gstatic.com/firebasejs/10.12.5/firebase-'+m+'.js')));
+  const app=appMod.initializeApp(FBCFG,'visor3d');const auth=authMod.getAuth(app);
+  try{await authMod.setPersistence(auth,authMod.browserLocalPersistence)}catch(e){}
+  WEB.fb={authMod,fsMod,auth,db:fsMod.getFirestore(app)};return WEB.fb;
+}
+function webListen(){
+  const {fsMod,db}=WEB.fb;WEB.unsub.forEach(u=>u());WEB.unsub=[];
+  const err=e=>{$('webSt').textContent=e&&e.code==='permission-denied'?'Esta cuenta no tiene permiso para leer la web de gestión.':'Error leyendo la web de gestión: '+(e.message||e)};
+  const sched=()=>{clearTimeout(WEB.t);WEB.t=setTimeout(webApply,150)};
+  for(const col of ['presupuesto','items','certificados'])
+    WEB.unsub.push(fsMod.onSnapshot(fsMod.collection(db,WRAIZ+'/'+col),s=>{WEB.data[col]=s.docs.map(d=>Object.assign({id:d.id},d.data()));sched()},err));
+  WEB.unsub.push(fsMod.onSnapshot(fsMod.doc(db,WRAIZ+'/config','estructura'),d=>{const v=d.exists()&&d.data().macrorubros;WEB.estructura=Array.isArray(v)&&v.length?v:null;sched()},()=>{}));
+}
+async function webConnect(interactive){
+  const st=$('webSt');st.textContent='Conectando con la web de gestión…';
+  try{
+    const fb=await webLoad();const {authMod,auth}=fb;
+    let u=auth.currentUser;
+    if(!u){u=await new Promise(res=>{const un=authMod.onAuthStateChanged(auth,x=>{un();res(x)})})}
+    if(!u){if(!interactive){st.textContent='';return}
+      const p=new authMod.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});u=(await authMod.signInWithPopup(auth,p)).user}
+    WEB.user=u;WEB.on=true;try{localStorage.setItem('vinculoWeb','1')}catch(e){}
+    webMark();webListen();
+  }catch(e){
+    WEB.on=false;webMark();
+    const c=e&&e.code||'';
+    st.textContent=c==='auth/unauthorized-domain'?'Falta autorizar este dominio en Firebase (Authentication → Configuración → Dominios autorizados).'
+      :c==='auth/popup-blocked'||c==='auth/popup-closed-by-user'?'No se pudo abrir la ventana de Google. Probá de nuevo.'
+      :'No se pudo conectar con la web de gestión'+(location.hostname.endsWith('github.io')?'':' desde acá: usá el link de GitHub Pages del visor')+'. ('+(c||e.message||e)+')';
+  }
+}
+async function webDisconnect(){
+  WEB.unsub.forEach(u=>u());WEB.unsub=[];WEB.on=false;WEB.linked.clear();WEB.sig=null;try{localStorage.removeItem('vinculoWeb')}catch(e){}
+  try{if(WEB.fb)await WEB.fb.authMod.signOut(WEB.fb.auth)}catch(e){}
+  PANEL=MACROS;buildPanel();$('webSt').textContent='Desvinculado: el avance vuelve a cargarse a mano.';
+  const l=lsGet();if(!db&&l){Object.assign(pct,l.pct||{});ITEMS.forEach(i=>setUI(i[0]));paint()}
+}
+$('webBtn').onclick=()=>WEB.on?webDisconnect():webConnect(true);
+buildPanel();
+function setUI(id){const a=document.querySelector(`[data-n="${id}"]`),b=document.querySelector(`[data-r="${id}"]`);if(a)a.value=pct[id];if(b)b.value=pct[id]}
 $('items').addEventListener('input',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(!id)return;let v=Math.max(0,Math.min(100,Math.round(+ev.target.value||0)));pct[id]=v;
   if(ev.target.dataset.r)document.querySelector(`[data-n="${id}"]`).value=v;else document.querySelector(`[data-r="${id}"]`).value=v;paint()});
 $('items').addEventListener('change',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(id)saveItem(id)});
@@ -427,7 +539,7 @@ let db=null;const stEl=$('st');
 function lsGet(){try{return JSON.parse(localStorage.getItem('avanceRC')||'null')}catch(e){return null}}
 function lsSet(){try{localStorage.setItem('avanceRC',JSON.stringify({pct,ovr}))}catch(e){}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-async function saveItem(id){if(!db){lsSet();return}try{await db.doc('avance/'+id).set({pct:pct[id],fecha:today()});stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
+async function saveItem(id){if(WEB.on&&WEB.linked.has(id))return;if(!db){lsSet();return}try{await db.doc('avance/'+id).set({pct:pct[id],fecha:today()});stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
 async function saveOvr(id){if(!db){lsSet();return}try{const d=db.doc('estado/'+id);if(ovr[id])await d.set({s:ovr[id]});else await d.delete();stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
 async function connect(){
   const t=setTimeout(()=>{if(!db)stEl.textContent='Versión web: el avance se guarda en este dispositivo.'},10000);
@@ -435,7 +547,7 @@ async function connect(){
   clearTimeout(t);
   if(!db){const l=lsGet();if(l){Object.assign(pct,l.pct||{});Object.assign(ovr,l.ovr||{})}ITEMS.forEach(i=>setUI(i[0]));paint();stEl.textContent='Versión web: el avance se guarda en este dispositivo.';return}
   stEl.textContent='Conectado. El avance se guarda en línea.';
-  db.collection('avance').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v&&typeof v.pct==='number'&&d.id in pct){pct[d.id]=v.pct;setUI(d.id)}}paint()},e=>stEl.textContent='Error leyendo avance: '+e.message);
+  db.collection('avance').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v&&typeof v.pct==='number'&&d.id in pct&&!(WEB.on&&WEB.linked.has(d.id))){pct[d.id]=v.pct;setUI(d.id)}}paint()},e=>stEl.textContent='Error leyendo avance: '+e.message);
   db.collection('estado').onSnapshot(s=>{for(const k in ovr)delete ovr[k];for(const d of s.docs){const v=d.data();if(v&&(v.s==='hecho'||v.s==='pend'))ovr[d.id]=v.s}paint()},()=>{});
 }
 
@@ -472,7 +584,7 @@ fetch('modelos.json?v='+Date.now()).then(r=>r.json()).then(m=>{M=m;return Promis
       (byItem[it2]=byItem[it2]||[]).push(r);els.push(r);byId[r.id]=r}}
   for(const k in byItem)byItem[k].forEach((e,i)=>e.rank=i);
   {const gp=new THREE.PlaneGeometry(37.8,19.8);gp.rotateX(-Math.PI/2);const gm=window.__ground=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({color:0xc9c3b5,roughness:1,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));gm.position.set(15.7,0.03,-5.85);gm.renderOrder=-1;struct.add(gm)}
-  $("load").remove();fit();paint();connect();
+  $("load").remove();fit();paint();connect().then(()=>{try{if(localStorage.getItem("vinculoWeb")==="1")webConnect(false)}catch(e){}});
 }).catch(e=>{$('load').textContent='No se pudo cargar el modelo: '+e.message});
 }
 </script>
