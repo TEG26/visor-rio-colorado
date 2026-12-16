@@ -136,6 +136,9 @@ aside .note{color:var(--mut);font-size:13px;margin:0 0 12px}
 #webbox{margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 #webBtn{width:100%;font:inherit;font-size:14px;font-weight:600;padding:9px 10px;border-radius:8px;border:1px solid var(--top);background:var(--top);color:#fff;cursor:pointer}
 #webBtn[aria-pressed="true"]{background:var(--bg);color:var(--ink);border-color:var(--line)}
+#webModo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--mut)}
+#webModo button{font:inherit;font-size:13px;font-weight:600;padding:6px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;flex:1}
+#webModo button[aria-pressed="true"]{background:var(--top);border-color:var(--top);color:#fff}
 #webSt{font-size:12px;color:var(--mut);margin-top:6px;min-height:1em}
 .gweb{font-size:11px;font-weight:600;color:#fff;background:var(--top);border-radius:20px;padding:1px 7px;white-space:nowrap}
 .grp.lk>summary .gset{display:none}
@@ -177,7 +180,7 @@ aside .note{color:var(--mut);font-size:13px;margin:0 0 12px}
   <button id="sheetT" aria-expanded="false"><span>Avance por ítem</span><b id="sheetK"></b><i>▲</i></button>
   <h2>Avance por ítem</h2>
   <p class="note">Cargá el % de cada ítem: los elementos se ponen sólidos en orden de obra. Tocá un elemento en el 3D para marcarlo a mano.</p>
-  <div id="webbox"><button id="webBtn" type="button" aria-pressed="false">Vincular con la web de gestión</button><div id="webSt"></div></div>
+  <div id="webbox"><button id="webBtn" type="button" aria-pressed="false">Vincular con la web de gestión</button><div id="webModo" class="seg" hidden><span>Ver avance:</span><button type="button" data-m="web" aria-pressed="true">Según certificación</button><button type="button" data-m="propio" aria-pressed="false">A discreción</button></div><div id="webSt"></div></div>
   <div id="items"></div>
   <div id="st">Conectando…</div>
 </aside>
@@ -348,13 +351,14 @@ $('items').addEventListener('click',ev=>{const g=ev.target.closest('[data-go]');
   const b=ev.target.closest('[data-gset]');if(!b)return;ev.preventDefault();ev.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.gbtn.arm').forEach(x=>{x.classList.remove('arm');x.textContent=x.dataset.v+' %'});b.classList.add('arm');b.textContent='¿'+b.dataset.v+' %?';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('arm');b.textContent=b.dataset.v+' %'},3000);return}
   clearTimeout(b._t);b.classList.remove('arm');b.textContent=b.dataset.v+' %';const v=+b.dataset.v;
-  for(const id of GIDS[b.dataset.gset]){if(WEB.on&&WEB.linked.has(id))continue;pct[id]=v;setUI(id);saveItem(id)}paint()},true);
+  for(const id of GIDS[b.dataset.gset]){if(WEB.on&&WEB.mode==='web'&&WEB.linked.has(id))continue;pct[id]=v;setUI(id);saveItem(id)}paint()},true);
 document.addEventListener('click',ev=>{if(!ev.target.closest('.gsrch'))document.querySelectorAll('.gsug').forEach(b=>b.hidden=true)});
 $('items').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.g){GOPEN[d.dataset.g]=d.open;try{localStorage.setItem('grpOpen',JSON.stringify(GOPEN))}catch(e){}}},true);
 /* ---------- Vínculo con la web de gestión (Firebase de la app de Río Colorado) ---------- */
 const FBCFG={apiKey:"AIzaSyDtFic6ccGboUbMwgEh8gzHQe2EFQDlGFg",authDomain:"riocolorado-1561b.firebaseapp.com",projectId:"riocolorado-1561b",storageBucket:"riocolorado-1561b.firebasestorage.app",messagingSenderId:"812780435699",appId:"1:812780435699:web:71052756d7f10c9552df86"};
 const WRAIZ='proyectos/rio-colorado';
-const WEB=window.WEB={on:false,user:null,data:{presupuesto:[],items:[],certificados:[]},estructura:null,pct:{},linked:new Set(),unsub:[],fb:null,t:null};
+const MANP={};   // avance propio (a discreción), independiente de la certificación
+const WEB=window.WEB={mode:(()=>{try{return localStorage.getItem('modoAvance')||'web'}catch(e){return 'web'}})(),keypct:{},mapa:null,on:false,user:null,data:{presupuesto:[],items:[],certificados:[]},estructura:null,pct:{},linked:new Set(),unsub:[],fb:null,t:null};
 function webCompute(){
   const D=WEB.data,porId={};D.items.forEach(i=>porId[i.id]=i);
   const tieneBase=it=>!!it&&Number(it.cantidadComputo)>0;
@@ -367,33 +371,47 @@ function webCompute(){
   const grupos={};D.items.filter(i=>i.activo!==false).forEach(it=>{if(it.rubro)(grupos[it.rubro]=grupos[it.rubro]||[]).push(it)});
   const auto={};Object.keys(grupos).forEach(r=>{const its=grupos[r];const peso=i=>Number(i.moPresupUSD)>0?Number(i.moPresupUSD):0;
     let W=its.reduce((s,i)=>s+peso(i),0);const ig=W<=0;if(ig)W=its.length;auto[r]=its.reduce((s,i)=>s+(ig?1:peso(i))*est[i.id].pct,0)/W*100});
+  const kp={},kw={};D.items.filter(i=>i.activo!==false&&Array.isArray(i.modelo3d)).forEach(it=>{const w=Number(it.moPresupUSD)>0?Number(it.moPresupUSD):1;it.modelo3d.forEach(k=>{kp[k]=(kp[k]||0)+w*est[it.id].pct*100;kw[k]=(kw[k]||0)+w})});
+  WEB.keypct={};Object.keys(kp).forEach(k=>WEB.keypct[k]=kp[k]/kw[k]);
   const out={};
   D.presupuesto.forEach(p=>{if(!p.rubro)return;out[nrm(p.rubro)]=auto[p.rubro]!==undefined?auto[p.rubro]:(Number(p.avance)||0)});
   Object.keys(auto).forEach(r=>{if(!(nrm(r) in out))out[nrm(r)]=auto[r]});
   return out;
 }
+function rubroIds(){   // asignación ítem del modelo → rubro (por defecto la tabla MACROS; la web puede sobrescribirla en config/modelo3d)
+  const R={};MACROS.forEach(m=>m[1].forEach(([r,ids])=>ids.forEach(id=>R[id]=r)));
+  if(WEB.mapa)Object.keys(WEB.mapa).forEach(id=>{if(id in pct){const r=WEB.mapa[id];if(r)R[id]=r;else delete R[id]}});
+  const out={};Object.keys(R).forEach(id=>{const k=nrm(R[id]);(out[k]=out[k]||{nombre:R[id],ids:[]}).ids.push(id)});return out;
+}
 function webApply(){
   if(!WEB.on)return;
   WEB.pct=webCompute();WEB.linked.clear();
-  // estructura de la web: mismo orden y nombres que la app
+  const RI=rubroIds();
   if(WEB.estructura){const used=new Set();const P=[];
-    WEB.estructura.forEach(m=>{const rs=[];(m.rubros||[]).forEach(r=>{const k=nrm(r);if(RUBRO_IDS[k]&&!used.has(k)){used.add(k);rs.push([r,RUBRO_IDS[k].ids])}});if(rs.length)P.push([m.nombre,rs])});
+    WEB.estructura.forEach(m=>{const rs=[];(m.rubros||[]).forEach(r=>{const k=nrm(r);if(RI[k]&&!used.has(k)){used.add(k);rs.push([r,RI[k].ids])}});if(rs.length)P.push([m.nombre,rs])});
     const sig=JSON.stringify(P);if(sig!==WEB.sig){WEB.sig=sig;PANEL=P;buildPanel()}}
-  PANEL.forEach(m=>m[1].forEach(([r,ids])=>{const v=WEB.pct[nrm(r)];if(v===undefined)return;const pv=Math.round(v);
-    ids.forEach(id=>{if(!(id in pct))return;WEB.linked.add(id);pct[id]=pv;setUI(id)})}));
+  PANEL.forEach(m=>m[1].forEach(([r,ids])=>{const v=WEB.pct[nrm(r)];
+    ids.forEach(id=>{if(!(id in pct))return;const kv=WEB.keypct[id];const x=kv!==undefined?kv:v;if(x===undefined)return;WEB.linked.add(id);
+      if(WEB.mode==='web'){pct[id]=Math.round(x);setUI(id)}})}));
   webMark();paint();
   const h=new Date();$('webSt').textContent='Vinculado'+(WEB.user?' como '+(WEB.user.displayName||WEB.user.email):'')+' · actualizado '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0');
 }
+function setMode(m){
+  WEB.mode=m;try{localStorage.setItem('modoAvance',m)}catch(e){}
+  if(m==='propio'){ITEMS.forEach(i=>{if(i[0] in MANP){pct[i[0]]=MANP[i[0]];setUI(i[0])}else if(WEB.linked.has(i[0])){pct[i[0]]=0;setUI(i[0])}});webMark();paint()}
+  else webApply();
+}
 function webMark(){
   document.querySelectorAll('[data-gweb]').forEach(b=>{const v=WEB.on?WEB.pct[nrm(b.dataset.gweb)]:undefined;b.hidden=v===undefined;if(v!==undefined)b.textContent='web '+Math.round(v)+' %'});
-  document.querySelectorAll('#items .it').forEach(row=>{const id=row.querySelector('[data-n]').dataset.n;const lk=WEB.on&&WEB.linked.has(id);row.classList.toggle('lk',lk);row.querySelectorAll('[data-n],[data-r]').forEach(x=>x.disabled=lk)});
-  document.querySelectorAll('.grp.g1').forEach(d=>{const ids=GIDS[d.dataset.g]||[];const lk=WEB.on&&ids.length&&ids.every(i=>WEB.linked.has(i));d.classList.toggle('lk',!!lk)});
+  document.querySelectorAll('#items .it').forEach(row=>{const id=row.querySelector('[data-n]').dataset.n;const lk=WEB.on&&WEB.mode==='web'&&WEB.linked.has(id);row.classList.toggle('lk',lk);row.querySelectorAll('[data-n],[data-r]').forEach(x=>x.disabled=lk)});
+  document.querySelectorAll('.grp.g1').forEach(d=>{const ids=GIDS[d.dataset.g]||[];const lk=WEB.on&&WEB.mode==='web'&&ids.length&&ids.every(i=>WEB.linked.has(i));d.classList.toggle('lk',!!lk)});
   const b=$('webBtn');if(b){b.textContent=WEB.on?'Desvincular':'Vincular con la web de gestión';b.setAttribute('aria-pressed',WEB.on)}
+  const mb=$('webModo');if(mb){mb.hidden=!WEB.on;mb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===WEB.mode))}
 }
 async function webLoad(){
   if(WEB.fb)return WEB.fb;
   const [appMod,authMod,fsMod]=await Promise.all(['app','auth','firestore'].map(m=>import('https://www.gstatic.com/firebasejs/10.12.5/firebase-'+m+'.js')));
-  const app=appMod.initializeApp(FBCFG,'visor3d');const auth=authMod.getAuth(app);
+  const app=appMod.getApps().length?appMod.getApp():appMod.initializeApp(FBCFG);const auth=authMod.getAuth(app);
   try{await authMod.setPersistence(auth,authMod.browserLocalPersistence)}catch(e){}
   WEB.fb={authMod,fsMod,auth,db:fsMod.getFirestore(app)};return WEB.fb;
 }
@@ -403,6 +421,7 @@ function webListen(){
   const sched=()=>{clearTimeout(WEB.t);WEB.t=setTimeout(webApply,150)};
   for(const col of ['presupuesto','items','certificados'])
     WEB.unsub.push(fsMod.onSnapshot(fsMod.collection(db,WRAIZ+'/'+col),s=>{WEB.data[col]=s.docs.map(d=>Object.assign({id:d.id},d.data()));sched()},err));
+  WEB.unsub.push(fsMod.onSnapshot(fsMod.doc(db,WRAIZ+'/config','modelo3d'),d=>{const v=d.exists()&&d.data().mapa;WEB.mapa=v&&typeof v==='object'?v:null;WEB.sig=null;sched()},()=>{}));
   WEB.unsub.push(fsMod.onSnapshot(fsMod.doc(db,WRAIZ+'/config','estructura'),d=>{const v=d.exists()&&d.data().macrorubros;WEB.estructura=Array.isArray(v)&&v.length?v:null;sched()},()=>{}));
 }
 async function webConnect(interactive){
@@ -426,10 +445,11 @@ async function webConnect(interactive){
 async function webDisconnect(){
   WEB.unsub.forEach(u=>u());WEB.unsub=[];WEB.on=false;WEB.linked.clear();WEB.sig=null;try{localStorage.removeItem('vinculoWeb')}catch(e){}
   try{if(WEB.fb)await WEB.fb.authMod.signOut(WEB.fb.auth)}catch(e){}
-  PANEL=MACROS;buildPanel();$('webSt').textContent='Desvinculado: el avance vuelve a cargarse a mano.';
+  PANEL=MACROS;buildPanel();ITEMS.forEach(i=>{if(i[0] in MANP){pct[i[0]]=MANP[i[0]];setUI(i[0])}});$('webSt').textContent='Desvinculado: el avance vuelve a cargarse a mano.';
   const l=lsGet();if(!db&&l){Object.assign(pct,l.pct||{});ITEMS.forEach(i=>setUI(i[0]));paint()}
 }
 $('webBtn').onclick=()=>WEB.on?webDisconnect():webConnect(true);
+$('webModo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
 buildPanel();
 function setUI(id){const a=document.querySelector(`[data-n="${id}"]`),b=document.querySelector(`[data-r="${id}"]`);if(a)a.value=pct[id];if(b)b.value=pct[id]}
 $('items').addEventListener('input',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(!id)return;let v=Math.max(0,Math.min(100,Math.round(+ev.target.value||0)));pct[id]=v;
@@ -537,17 +557,17 @@ $('pop').addEventListener('click',ev=>{const s=ev.target.dataset.s;if(!s||!selec
 // storage
 let db=null;const stEl=$('st');
 function lsGet(){try{return JSON.parse(localStorage.getItem('avanceRC')||'null')}catch(e){return null}}
-function lsSet(){try{localStorage.setItem('avanceRC',JSON.stringify({pct,ovr}))}catch(e){}}
+function lsSet(){try{localStorage.setItem('avanceRC',JSON.stringify({pct:Object.assign({},pct,MANP),ovr}))}catch(e){}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-async function saveItem(id){if(WEB.on&&WEB.linked.has(id))return;if(!db){lsSet();return}try{await db.doc('avance/'+id).set({pct:pct[id],fecha:today()});stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
+async function saveItem(id){if(WEB.on&&WEB.mode==='web'&&WEB.linked.has(id))return;MANP[id]=pct[id];if(!db){lsSet();return}try{await db.doc('avance/'+id).set({pct:pct[id],fecha:today()});stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
 async function saveOvr(id){if(!db){lsSet();return}try{const d=db.doc('estado/'+id);if(ovr[id])await d.set({s:ovr[id]});else await d.delete();stEl.textContent='Guardado '+new Date().toLocaleTimeString()}catch(e){stEl.textContent='No se pudo guardar: '+e.message}}
 async function connect(){
   const t=setTimeout(()=>{if(!db)stEl.textContent='Versión web: el avance se guarda en este dispositivo.'},10000);
   try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
   clearTimeout(t);
-  if(!db){const l=lsGet();if(l){Object.assign(pct,l.pct||{});Object.assign(ovr,l.ovr||{})}ITEMS.forEach(i=>setUI(i[0]));paint();stEl.textContent='Versión web: el avance se guarda en este dispositivo.';return}
+  if(!db){const l=lsGet();if(l){Object.assign(pct,l.pct||{});Object.assign(MANP,l.pct||{});Object.assign(ovr,l.ovr||{})}ITEMS.forEach(i=>setUI(i[0]));paint();stEl.textContent='Versión web: el avance se guarda en este dispositivo.';return}
   stEl.textContent='Conectado. El avance se guarda en línea.';
-  db.collection('avance').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v&&typeof v.pct==='number'&&d.id in pct&&!(WEB.on&&WEB.linked.has(d.id))){pct[d.id]=v.pct;setUI(d.id)}}paint()},e=>stEl.textContent='Error leyendo avance: '+e.message);
+  db.collection('avance').onSnapshot(s=>{for(const d of s.docs){const v=d.data();if(v&&typeof v.pct==='number'&&d.id in pct){MANP[d.id]=v.pct;if(!(WEB.on&&WEB.mode==='web'&&WEB.linked.has(d.id))){pct[d.id]=v.pct;setUI(d.id)}}}paint()},e=>stEl.textContent='Error leyendo avance: '+e.message);
   db.collection('estado').onSnapshot(s=>{for(const k in ovr)delete ovr[k];for(const d of s.docs){const v=d.data();if(v&&(v.s==='hecho'||v.s==='pend'))ovr[d.id]=v.s}paint()},()=>{});
 }
 
