@@ -133,6 +133,22 @@ aside .note{color:var(--mut);font-size:13px;margin:0 0 12px}
 .grp>summary .gname{flex:1}
 .grp>summary .gcnt{font-weight:400;font-size:.8em;opacity:.65}
 .grp.g0>summary{font-size:1.02em}
+.grp>summary .gset{display:flex;gap:4px;margin-left:6px}
+.gbtn{font:inherit;font-size:12px;font-weight:600;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;min-width:3.4em}
+.gbtn:hover{border-color:var(--top)}
+.gbtn.arm{background:var(--coral);border-color:var(--coral);color:#fff}
+.grp.g1>summary .gbtn{font-size:11px;padding:2px 6px}
+.gtools{padding:2px 0 8px}
+.gsrch{position:relative}
+.gsrch input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.gsrch input:focus{outline:2px solid var(--top);outline-offset:-1px}
+.gsug{position:absolute;left:0;right:0;top:calc(100% + 3px);z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:260px;overflow:auto;padding:4px}
+.sopt{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;font:inherit;font-size:14px;padding:7px 9px;border:0;border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+.sopt small{color:var(--mut);font-size:12px}
+.sopt.on,.sopt:hover{background:var(--panel)}
+.snone{padding:8px 10px;color:var(--mut);font-size:13px}
+@keyframes flash{0%{background:var(--lime)}100%{background:transparent}}
+.it.flash{animation:flash 1.6s ease-out}
 .grp.g1{margin-left:10px;border-bottom:none;border-top:1px solid var(--line)}
 .grp.g1>summary{font-size:.95em;padding:9px 2px}
 .grp .gbody>.it:last-child{border-bottom:none}
@@ -186,7 +202,7 @@ const ITEMS=[
  ['rgPA','Revoque grueso PA','Muros de PA · interior y exterior · de arriba hacia abajo','r'],['rfPA','Revoque fino PA','Muros de PA · interior y exterior · de arriba hacia abajo','r'],
  ['rgSUP','Revoque grueso parapetos y tímpanos','Muros sobre +5.60 · de arriba hacia abajo','r'],['rfSUP','Revoque fino parapetos y tímpanos','Muros sobre +5.60 · de arriba hacia abajo','r'],
  ['pintI','Pintura interior','Colores del SketchUp · de arriba hacia abajo','p'],['pintE','Pintura exterior','Colores del SketchUp · de arriba hacia abajo','p'],
- ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['clo','Desagües cloacales PA','Awaduct Ø110 / Ø63 / Ø40 · baños de planta alta','i'],['clopb','Desagües cloacales PB','Awaduct Ø110 / Ø63 / Ø50 / Ø40 · cocina, toilette, galería, ventilación y cámara','i'],['elpb','Instalación eléctrica PB','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c1 / c2 / cAA','i'],['elpa','Instalación eléctrica PA','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c3 / c4 / cAA','i'],['eltab','Tableros eléctricos','TP en PB · TS en PA · alimentación entre tableros','i'],['eps','Telgopor para embutir cañerías','Capa de 2,5 cm bajo losa en PB + fajas en cruces de vigas','a'],['plu','Desagües pluviales','Caño de lluvia PVC Ø110 · embudo → sobre cielorraso PA → bajada → entrepiso → PB → frente','i'],['can','Canaletas y embudos','Chapa galvanizada al pie de la cubierta, contra el parapeto del contrafrente','i'],['seco','Tabiques de construcción en seco 20 cm','Alojan ventilaciones y bajadas cloacales Ø110','a'],['ciels','Cielorraso suspendido bajo baños','Placa de yeso · tapa los desagües de PA · +2,45','a'],['tanque','Tanques de agua 1500 L','Losa +7.00 · modelo 3D actual: Rotoplas Flat 1000 L (Ø1,56 × 0,89), a reemplazar','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
+ ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['clo','Desagües cloacales PA','Awaduct Ø110 / Ø63 / Ø40 · baños de planta alta','i'],['clopb','Desagües cloacales PB','Awaduct Ø110 / Ø63 / Ø50 / Ø40 · cocina, toilette, galería, ventilación y cámara','i'],['elpb','Instalación eléctrica PB','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c1 / c2 / cAA','i'],['elpa','Instalación eléctrica PA','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c3 / c4 / cAA','i'],['eltab','Tableros eléctricos','TP en PB · TS en PA · alimentación entre tableros','i'],['eps','Telgopor para embutir cañerías','Capa de 2,5 cm bajo losa en PB + fajas en cruces de vigas','a'],['plu','Desagües pluviales','Caño de lluvia PVC Ø110 · embudo → sobre cielorraso PA → bajada → entrepiso → PB → frente','i'],['can','Canaletas y embudos','Chapa galvanizada al pie de la cubierta, contra el parapeto del contrafrente','i'],['seco','Tabiques de construcción en seco 20 cm','Alojan ventilaciones y bajadas cloacales Ø110','a'],['ciels','Cielorraso suspendido bajo baños','Placa de yeso · tapa los desagües de PA · +2,45','a'],['tanque','Tanques de agua 1500 L','Losa +7.00 · modelo 3D actual: Rotoplas Flat 1000 L (Ø1,56 × 0,89), a reemplazar','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a'],['rop','Roperos y vestidor','Placares de piso a cielorraso · planta alta','a']];
 const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xdde1e5,a:0xffffff,p:0xffffff,e:0xf2f1ec,i:0xffffff}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xd3d8dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea,i:0xb7c4c9};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const $=id=>document.getElementById(id);
@@ -273,15 +289,35 @@ function paint(){
 // panel
 const GROUPS=[
  ['Estructura y obra gris',['bases','basesesc',['Columnas',['troncos','colpb','colpa','colsup']],['Vigas',['vfund','v290','v560','v700']],'vig','bov','l290','l700','muropb','muropa','mepb','mipb','mepa','mipa','medi','mesup','rgPB','rfPB','rgPA','rfPA','rgSUP','rfSUP','metal','chapas','zing','escal','contpb','carppb','carppa']],
- ['Arquitectura',['seco','cielpb','cielpa','ciels','eps','pisopb','pisopa','umbr','vent','puert','herr','cerco','solext','otros','pintI','pintE','mueb','mesada']],
+ ['Arquitectura',['seco','cielpb','cielpa','ciels','eps','pisopb','pisopa','umbr','vent','puert','herr','cerco','solext','otros','pintI','pintE','mueb','rop','mesada']],
  ['Instalaciones',['clopb','clo','artef','eltab','elpb','elpa','plu','can','tanque','aa']]];
 const ITM={};ITEMS.forEach(i=>ITM[i[0]]=i);
 const itHTML=id=>{const it=ITM[id];if(!it)return '';const [,nm,sub]=it;return `<div class="it"><div class="r1"><button class="eye" data-eye="${id}" aria-pressed="true" title="Mostrar u ocultar">👁</button><div class="nm">${nm}<small>${sub}</small></div><input type="number" min="0" max="100" step="1" value="0" data-n="${id}" aria-label="% ${nm}"></div><div class="r2"><input type="range" min="0" max="100" step="1" value="0" data-r="${id}" aria-label="% ${nm}"><span class="real" data-real="${id}"></span></div></div>`};
-let GOPEN={};try{GOPEN=JSON.parse(localStorage.getItem('grpOpen')||'{}')}catch(e){}
+const GIDS={};let GOPEN={};try{GOPEN=JSON.parse(localStorage.getItem('grpOpen')||'{}')}catch(e){}
 const grpHTML=(name,list,lvl)=>{const key=name;const open=GOPEN[key]!==undefined?GOPEN[key]:(lvl===0);
-  return `<details class="grp g${lvl}" data-g="${key}" ${open?'open':''}><summary><span class="gname">${name}</span><span class="gcnt">${list.flat(2).filter(x=>ITM[x]).length} ítems</span></summary><div class="gbody">${list.map(x=>Array.isArray(x)?grpHTML(x[0],x[1],lvl+1):itHTML(x)).join('')}</div></details>`};
+  const ids=list.flat(3).filter(x=>ITM[x]);GIDS[key]=ids;
+  const tools=lvl===0?`<div class="gtools"><div class="gsrch"><input type="search" placeholder="Buscar ítem en ${name}…" data-s="${key}" aria-label="Buscar ítem en ${name}" autocomplete="off"><div class="gsug" data-sug="${key}" hidden></div></div></div>`:'';
+  return `<details class="grp g${lvl}" data-g="${key}" ${open?'open':''}><summary><span class="gname">${name}</span><span class="gcnt">${ids.length} ítems</span><span class="gset"><button type="button" class="gbtn" data-gset="${key}" data-v="0" title="Llevar todo el grupo a 0 %">0 %</button><button type="button" class="gbtn" data-gset="${key}" data-v="100" title="Llevar todo el grupo a 100 %">100 %</button></span></summary><div class="gbody">${tools}${list.map(x=>Array.isArray(x)?grpHTML(x[0],x[1],lvl+1):itHTML(x)).join('')}</div></details>`};
 const placed=new Set(GROUPS.map(g=>g[1]).flat(3));
 $('items').innerHTML=GROUPS.map(g=>grpHTML(g[0],g[1],0)).join('')+(ITEMS.some(i=>!placed.has(i[0]))?grpHTML('Otros',ITEMS.filter(i=>!placed.has(i[0])).map(i=>i[0]),0):'');
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function goItem(id){const row=document.querySelector(`[data-eye="${id}"]`).closest('.it');let d=row.parentElement.closest('details');while(d){d.open=true;d=d.parentElement.closest('details')}
+  row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash');setTimeout(()=>{const n=row.querySelector('[data-n]');n.focus({preventScroll:true});n.select()},350)}
+function sugShow(key,q){const box=document.querySelector(`[data-sug="${key}"]`);const qq=norm(q.trim());
+  if(!qq){box.hidden=true;box.innerHTML='';return}
+  const words=qq.split(/\s+/);const m=GIDS[key].filter(id=>{const t=norm(ITM[id][1]+' '+ITM[id][2]);return words.every(w=>t.includes(w))});
+  box.innerHTML=m.length?m.map((id,i)=>`<button type="button" class="sopt${i===0?' on':''}" data-go="${id}">${ITM[id][1]}<small>${pct[id]} %</small></button>`).join(''):'<div class="snone">Sin coincidencias</div>';box.hidden=false}
+$('items').addEventListener('input',ev=>{const k=ev.target.dataset.s;if(k!==undefined)sugShow(k,ev.target.value)});
+$('items').addEventListener('keydown',ev=>{const k=ev.target.dataset.s;if(k===undefined)return;const box=document.querySelector(`[data-sug="${k}"]`);const opts=[...box.querySelectorAll('.sopt')];let i=opts.findIndex(o=>o.classList.contains('on'));
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();if(!opts.length)return;opts[i]?.classList.remove('on');i=(i+(ev.key==='ArrowDown'?1:-1)+opts.length)%opts.length;opts[i].classList.add('on');opts[i].scrollIntoView({block:'nearest'})}
+  else if(ev.key==='Enter'){ev.preventDefault();if(opts[i<0?0:i]){goItem(opts[i<0?0:i].dataset.go);box.hidden=true;ev.target.value=''}}
+  else if(ev.key==='Escape'){box.hidden=true;ev.target.value=''}});
+$('items').addEventListener('click',ev=>{const g=ev.target.closest('[data-go]');if(g){const k=g.closest('.gsug').dataset.sug;goItem(g.dataset.go);const inp=document.querySelector(`[data-s="${k}"]`);inp.value='';g.closest('.gsug').hidden=true;return}
+  const b=ev.target.closest('[data-gset]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+  if(!b.classList.contains('arm')){document.querySelectorAll('.gbtn.arm').forEach(x=>{x.classList.remove('arm');x.textContent=x.dataset.v+' %'});b.classList.add('arm');b.textContent='¿'+b.dataset.v+' %?';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('arm');b.textContent=b.dataset.v+' %'},3000);return}
+  clearTimeout(b._t);b.classList.remove('arm');b.textContent=b.dataset.v+' %';const v=+b.dataset.v;
+  for(const id of GIDS[b.dataset.gset]){pct[id]=v;setUI(id);saveItem(id)}paint()},true);
+document.addEventListener('click',ev=>{if(!ev.target.closest('.gsrch'))document.querySelectorAll('.gsug').forEach(b=>b.hidden=true)});
 $('items').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.g){GOPEN[d.dataset.g]=d.open;try{localStorage.setItem('grpOpen',JSON.stringify(GOPEN))}catch(e){}}},true);
 function setUI(id){document.querySelector(`[data-n="${id}"]`).value=pct[id];document.querySelector(`[data-r="${id}"]`).value=pct[id]}
 $('items').addEventListener('input',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(!id)return;let v=Math.max(0,Math.min(100,Math.round(+ev.target.value||0)));pct[id]=v;
@@ -405,7 +441,7 @@ async function connect(){
 
 // load
 let M={};
-const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['cloacal','cloacal.json'],['cloacalpb','cloacalpb.json'],['electrica','electrica.json'],['telgopor','telgopor.json'],['pluvial','pluvial.json'],['zingueria','zingueria.json'],['seco','seco.json'],['cielsus','cielsus.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json'],['mesadas','mesadas.json'],['artefactos','artefactos.json'],['tanques','tanques.json'],['fundext','fundext.json']];
+const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['cloacal','cloacal.json'],['cloacalpb','cloacalpb.json'],['electrica','electrica.json'],['telgopor','telgopor.json'],['pluvial','pluvial.json'],['zingueria','zingueria.json'],['seco','seco.json'],['cielsus','cielsus.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json'],['mesadas','mesadas.json'],['artefactos','artefactos.json'],['tanques','tanques.json'],['roperos','roperos.json'],['fundext','fundext.json']];
 fetch('modelos.json?v='+Date.now()).then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.map(([g,j])=>Promise.all([fetch(j+'?v='+Date.now()).then(r=>r.json()),loader.loadAsync(M[g])])))}).then(loaded=>{
   const info={};
   struct=new THREE.Group();scene.add(struct);
