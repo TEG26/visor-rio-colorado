@@ -164,7 +164,7 @@ const ITEMS=[
  ['colpa','Columnas planta alta','+2.90 a +5.40','h'],['muropa','Muros portantes PA','LCH 18×19×33 (CYPE)','m'],
  ['v560','Vigas nivel +5.60','Encadenado superior','h'],['colsup','Columnas sobre +5.60','Tramos hasta cumbrera','h'],['v700','Vigas nivel +7.00','','h'],
  ['l700','Losas nivel +7.00','h = 15 cm','h'],['mepa','Mampostería exterior PA','Paños entre columnas','m'],['mipa','Mampostería interior PA','Tabiques','m'],
- ['mesup','Parapetos y tímpanos','Muros sobre +5.60','m'],['metal','Estructura metálica de techo','Perfiles CF-180 / CF-120 · A36','s'],['chapas','Chapas de cubierta','Fajas de 1,10 m sobre correas','c'],
+ ['mesup','Parapetos y tímpanos','Muros sobre +5.60','m'],['metal','Estructura metálica de techo','Perfiles CF-180 / CF-120 · A36','s'],['chapas','Chapas de cubierta','Fajas de 1,10 m sobre correas','c'],['zing','Babetas y zinguerías','Chapa galvanizada plegada · encuentros de cubierta con muros, parapetos y columnas','c'],
  ['escal','Escaleras','Por unidad','a'],['cielpb','Cielorrasos PB','Por unidad','a'],['cielpa','Cielorrasos PA','Por unidad','a'],
  ['contpb','Contrapiso PB','e ≈ 8 cm · interior y galería','a'],['carppb','Carpeta de nivelación PB','e ≈ 3 cm','a'],['carppa','Carpeta de nivelación PA','e ≈ 3 cm sobre losa','a'],
  ['pisopb','Pisos PB','Por unidad','a'],['pisopa','Pisos PA','Por unidad','a'],['umbr','Umbrales y antepechos','Granito','a'],
@@ -381,7 +381,7 @@ async function connect(){
 
 // load
 let M={};
-const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['cloacal','cloacal.json'],['cloacalpb','cloacalpb.json'],['electrica','electrica.json'],['pluvial','pluvial.json'],['seco','seco.json'],['cielsus','cielsus.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json'],['mesadas','mesadas.json'],['artefactos','artefactos.json'],['tanques','tanques.json'],['fundext','fundext.json']];
+const parts=[['estructura','elementos.json'],['mamposteria','mamposteria.json'],['chapas','chapas.json'],['arquitectura_el','arquitectura_el.json'],['pintura','pintura.json'],['aa','aa.json'],['cloacal','cloacal.json'],['cloacalpb','cloacalpb.json'],['electrica','electrica.json'],['pluvial','pluvial.json'],['zingueria','zingueria.json'],['seco','seco.json'],['cielsus','cielsus.json'],['losa_vig','losa_vig.json'],['losa_bov','losa_bov.json'],['losa_capa','losa_capa.json'],['contpb','contpb.json'],['carppb','carppb.json'],['carppa','carppa.json'],['muebles','muebles.json'],['mesadas','mesadas.json'],['artefactos','artefactos.json'],['tanques','tanques.json'],['fundext','fundext.json']];
 fetch('modelos.json?v='+Date.now()).then(r=>r.json()).then(m=>{M=m;return Promise.all(parts.map(([g,j])=>Promise.all([fetch(j+'?v='+Date.now()).then(r=>r.json()),loader.loadAsync(M[g])])))}).then(loaded=>{
   const info={};
   struct=new THREE.Group();scene.add(struct);
