@@ -125,6 +125,18 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;pa
 aside h2{font:700 17px "Inter Tight",sans-serif;margin:2px 0 2px}
 aside .note{color:var(--mut);font-size:13px;margin:0 0 12px}
 .it{border-bottom:1px solid var(--line);padding:10px 0}
+.grp{border-bottom:1px solid var(--line)}
+.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 2px;font-weight:700;user-select:none}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary::before{content:'▸';display:inline-block;width:1em;transition:transform .15s;color:var(--mut,#9aa)}
+.grp[open]>summary::before{transform:rotate(90deg)}
+.grp>summary .gname{flex:1}
+.grp>summary .gcnt{font-weight:400;font-size:.8em;opacity:.65}
+.grp.g0>summary{font-size:1.02em}
+.grp.g1{margin-left:10px;border-bottom:none;border-top:1px solid var(--line)}
+.grp.g1>summary{font-size:.95em;padding:9px 2px}
+.grp .gbody>.it:last-child{border-bottom:none}
+
 .it .r1{display:flex;align-items:center;gap:8px}
 .it .eye{width:34px;height:34px;border:1px solid var(--line);border-radius:7px;background:var(--bg);cursor:pointer;flex:none;font-size:15px;line-height:1}
 .it .eye[aria-pressed=false]{opacity:.4}
@@ -158,22 +170,23 @@ setTimeout(function(){var l=document.getElementById('load');if(l&&l.textContent=
 {
 const {THREE,GLTFLoader,OrbitControls}=window.__T;
 const ITEMS=[
- ['bases','Bases de fundación','Fundación','h'],['troncos','Troncos de columna','Fundación','h'],['vfund','Vigas de fundación','+0.20','h'],['basesesc','Bases de escalera','H° ciclópeo · 50×110×40','h'],
- ['colpb','Columnas planta baja','+0.20 a +2.70','h'],['muropb','Muros portantes PB','LCH 18×19×33 (CYPE)','m'],['v290','Vigas nivel +2.90','Entrepiso','h'],
+ ['bases','Bases de fundación','Fundación','h'],['troncos','Troncos de columna','Fundación','h'],['vfund','Vigas de fundación','+0.20','h'],['basesesc','Fundaciones de escaleras','H° ciclópeo · 50×110×40','h'],
+ ['colpb','Columnas planta baja','+0.20 a +2.70','h'],['muropb','Mampostería portante PB','LCH 18×19×33 (CYPE)','m'],['v290','Vigas nivel +2.90','Entrepiso','h'],
  ['vig','Viguetas pretensadas +2.90','Sección 55 cm² · 2 por m','h'],['bov','Bovedillas EPS +2.90','h = 12 cm','e'],['l290','Capa de compresión +2.90','e = 5 cm (losa total 17 cm)','h'],['mepb','Mampostería exterior PB','Paños entre columnas','m'],['mipb','Mampostería interior PB','Tabiques','m'],
- ['colpa','Columnas planta alta','+2.90 a +5.40','h'],['muropa','Muros portantes PA','LCH 18×19×33 (CYPE)','m'],
+ ['colpa','Columnas planta alta','+2.90 a +5.40','h'],['muropa','Mampostería portante PA','LCH 18×19×33 (CYPE)','m'],
  ['v560','Vigas nivel +5.60','Encadenado superior','h'],['colsup','Columnas sobre +5.60','Tramos hasta cumbrera','h'],['v700','Vigas nivel +7.00','','h'],
- ['l700','Losas nivel +7.00','h = 15 cm','h'],['mepa','Mampostería exterior PA','Paños entre columnas','m'],['mipa','Mampostería interior PA','Tabiques','m'],
+ ['l700','Losa de tanque (nivel +7.00)','h = 15 cm','h'],['mepa','Mampostería exterior PA','Paños entre columnas','m'],['mipa','Mampostería interior PA','Tabiques','m'],
  ['mesup','Parapetos y tímpanos','Muros sobre +5.60','m'],['metal','Estructura metálica de techo','Perfiles CF-180 / CF-120 · A36','s'],['chapas','Chapas de cubierta','Fajas de 1,10 m sobre correas','c'],['zing','Babetas y zinguerías','Chapa galvanizada plegada · encuentros de cubierta con muros, parapetos y columnas','c'],
  ['escal','Escaleras','Por unidad','a'],['cielpb','Cielorrasos PB','Por unidad','a'],['cielpa','Cielorrasos PA','Por unidad','a'],
  ['contpb','Contrapiso PB','e ≈ 8 cm · interior y galería','a'],['carppb','Carpeta de nivelación PB','e ≈ 3 cm','a'],['carppa','Carpeta de nivelación PA','e ≈ 3 cm sobre losa','a'],
  ['pisopb','Pisos PB','Por unidad','a'],['pisopa','Pisos PA','Por unidad','a'],['umbr','Umbrales y antepechos','Granito','a'],
  ['vent','Ventanas','Carpintería de aluminio','a'],['puert','Puertas','','a'],['herr','Herrería','Pérgolas, rejas y portones','a'],
- ['cerco','Cercos y medianeras','Frente y fondos','a'],['solext','Solados exteriores y parquización','Veredas, patios, césped','a'],['otros','Remates y otros','','a'],
- ['rgI','Revoque grueso interior','Avance de arriba hacia abajo','r'],['rgE','Revoque grueso exterior','Avance de arriba hacia abajo','r'],
- ['rfI','Revoque fino interior','Avance de arriba hacia abajo','r'],['rfE','Revoque fino exterior','Avance de arriba hacia abajo','r'],
+ ['cerco','Cercos','Frente y separación de patios delanteros','a'],['medi','Medianeras','Muros de lindero laterales y de fondo','a'],['solext','Solados exteriores y parquización','Veredas, patios, césped','a'],['otros','Remates y otros','','a'],
+ ['rgPB','Revoque grueso PB','Muros de PB · interior y exterior · de arriba hacia abajo','r'],['rfPB','Revoque fino PB','Muros de PB · interior y exterior · de arriba hacia abajo','r'],
+ ['rgPA','Revoque grueso PA','Muros de PA · interior y exterior · de arriba hacia abajo','r'],['rfPA','Revoque fino PA','Muros de PA · interior y exterior · de arriba hacia abajo','r'],
+ ['rgSUP','Revoque grueso parapetos y tímpanos','Muros sobre +5.60 · de arriba hacia abajo','r'],['rfSUP','Revoque fino parapetos y tímpanos','Muros sobre +5.60 · de arriba hacia abajo','r'],
  ['pintI','Pintura interior','Colores del SketchUp · de arriba hacia abajo','p'],['pintE','Pintura exterior','Colores del SketchUp · de arriba hacia abajo','p'],
- ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['clo','Desagües cloacales PA','Awaduct Ø110 / Ø63 / Ø40 · baños de planta alta','i'],['clopb','Desagües cloacales PB','Awaduct Ø110 / Ø63 / Ø50 / Ø40 · cocina, toilette, galería, ventilación y cámara','i'],['elpb','Instalación eléctrica PB','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c1 / c2 / cAA','i'],['elpa','Instalación eléctrica PA','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c3 / c4 / cAA','i'],['eltab','Tableros eléctricos','TP en PB · TS en PA · alimentación entre tableros','i'],['eps','Telgopor para embutir cañerías','Capa de 2,5 cm bajo losa en PB + fajas en cruces de vigas','a'],['plu','Desagües pluviales','Caño de lluvia PVC Ø110 · embudo → sobre cielorraso PA → bajada → entrepiso → PB → frente','i'],['can','Canaletas y embudos','Chapa galvanizada al pie de la cubierta, contra el parapeto del contrafrente','i'],['seco','Tabiques de construcción en seco 20 cm','Alojan ventilaciones y bajadas cloacales Ø110','a'],['ciels','Cielorraso suspendido bajo baños','Placa de yeso · tapa los desagües de PA · +2,45','a'],['tanque','Tanques de agua 1000 L','Rotoplas Flat Ø1,56 × 0,89 · losa +7.00','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
+ ['aa','Equipos de aire acondicionado','Unidades interiores · planos ARQ - AA','a'],['clo','Desagües cloacales PA','Awaduct Ø110 / Ø63 / Ø40 · baños de planta alta','i'],['clopb','Desagües cloacales PB','Awaduct Ø110 / Ø63 / Ø50 / Ø40 · cocina, toilette, galería, ventilación y cámara','i'],['elpb','Instalación eléctrica PB','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c1 / c2 / cAA','i'],['elpa','Instalación eléctrica PA','Caño corrugado PVC ignífugo 3/4" · bocas, llaves y tomas · c3 / c4 / cAA','i'],['eltab','Tableros eléctricos','TP en PB · TS en PA · alimentación entre tableros','i'],['eps','Telgopor para embutir cañerías','Capa de 2,5 cm bajo losa en PB + fajas en cruces de vigas','a'],['plu','Desagües pluviales','Caño de lluvia PVC Ø110 · embudo → sobre cielorraso PA → bajada → entrepiso → PB → frente','i'],['can','Canaletas y embudos','Chapa galvanizada al pie de la cubierta, contra el parapeto del contrafrente','i'],['seco','Tabiques de construcción en seco 20 cm','Alojan ventilaciones y bajadas cloacales Ø110','a'],['ciels','Cielorraso suspendido bajo baños','Placa de yeso · tapa los desagües de PA · +2,45','a'],['tanque','Tanques de agua 1500 L','Losa +7.00 · modelo 3D actual: Rotoplas Flat 1000 L (Ø1,56 × 0,89), a reemplazar','a'],['mesada','Mesadas de cocina','Con bacha y anafe · ubicación del plano PB','a'],['artef','Artefactos sanitarios','Inodoros, bidets, lavatorios · ubicación de planos PB/PA','a'],['mueb','Muebles','Componentes 3D del SketchUp','a']];
 const DONE={h:0x7d858b,m:0xb4583c,s:0x2f5d8a,c:0xdde1e5,a:0xffffff,p:0xffffff,e:0xf2f1ec,i:0xffffff}, PEND={h:0xb9c6c1,m:0xe2b9a9,s:0xa9c0d8,c:0xd3d8dc,a:0xd2d6d4,p:0xe8dccb,e:0xe9ecea,i:0xb7c4c9};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const $=id=>document.getElementById(id);
@@ -226,13 +239,13 @@ function fit(){
   ctl.target.copy(c);const dist=s*.5/Math.tan(cam.fov*Math.PI/360)*(cam.aspect<1?1.25/cam.aspect:1)*.95;const dir=new THREE.Vector3(.45,.42,.79).normalize();cam.position.copy(c).addScaledVector(dir,dist);cam.near=s/200;cam.far=s*20;cam.updateProjectionMatrix();ctl.update();needs=true;
 }
 
-const FILL=new Set(['rgI','rgE','rfI','rfE','pintI','pintE']);
+const FILL=new Set(['rgPB','rfPB','rgPA','rfPA','rgSUP','rfSUP','pintI','pintE']);
 function fillF(e){if(rnd)return 1;const o=ovr[e.id];if(o==='hecho')return 1;if(o==='pend')return 0;return pct[e.it]/100}
 function isDone(e){if(rnd)return true;const o=ovr[e.id];if(o==='hecho')return true;if(o==='pend')return false;return e.rank<e.autoN}
 function paint(){
   const painted=new Set();for(const k of ['pintE','pintI'])for(const e of (byItem[k]||[])){if(fillF(e)>=1){const i=e.nombre.indexOf('· ');if(i>=0)painted.add(e.nombre.slice(i+2))}}
   const T={h:[0,0],m:[0,0],c:[0,0],a:[0,0]};
-  const masHide=rnd||(['rgE','rgI'].every(k=>(byItem[k]||[]).length&&(byItem[k]||[]).every(e=>fillF(e)>=1)));
+  const masHide=rnd||(['rgPB','rgPA','rgSUP'].every(k=>(byItem[k]||[]).length&&(byItem[k]||[]).every(e=>fillF(e)>=1)));
   for(const it of ITEMS){
     const list=byItem[it[0]]||[];const n=Math.round(list.length*pct[it[0]]/100);
     let d=0;
@@ -258,7 +271,18 @@ function paint(){
 }
 
 // panel
-$('items').innerHTML=ITEMS.map(([id,nm,sub])=>`<div class="it"><div class="r1"><button class="eye" data-eye="${id}" aria-pressed="true" title="Mostrar u ocultar">👁</button><div class="nm">${nm}<small>${sub}</small></div><input type="number" min="0" max="100" step="1" value="0" data-n="${id}" aria-label="% ${nm}"></div><div class="r2"><input type="range" min="0" max="100" step="1" value="0" data-r="${id}" aria-label="% ${nm}"><span class="real" data-real="${id}"></span></div></div>`).join('');
+const GROUPS=[
+ ['Estructura y obra gris',['bases','basesesc',['Columnas',['troncos','colpb','colpa','colsup']],['Vigas',['vfund','v290','v560','v700']],'vig','bov','l290','l700','muropb','muropa','mepb','mipb','mepa','mipa','medi','mesup','rgPB','rfPB','rgPA','rfPA','rgSUP','rfSUP','metal','chapas','zing','escal','contpb','carppb','carppa']],
+ ['Arquitectura',['seco','cielpb','cielpa','ciels','eps','pisopb','pisopa','umbr','vent','puert','herr','cerco','solext','otros','pintI','pintE','mueb','mesada']],
+ ['Instalaciones',['clopb','clo','artef','eltab','elpb','elpa','plu','can','tanque','aa']]];
+const ITM={};ITEMS.forEach(i=>ITM[i[0]]=i);
+const itHTML=id=>{const it=ITM[id];if(!it)return '';const [,nm,sub]=it;return `<div class="it"><div class="r1"><button class="eye" data-eye="${id}" aria-pressed="true" title="Mostrar u ocultar">👁</button><div class="nm">${nm}<small>${sub}</small></div><input type="number" min="0" max="100" step="1" value="0" data-n="${id}" aria-label="% ${nm}"></div><div class="r2"><input type="range" min="0" max="100" step="1" value="0" data-r="${id}" aria-label="% ${nm}"><span class="real" data-real="${id}"></span></div></div>`};
+let GOPEN={};try{GOPEN=JSON.parse(localStorage.getItem('grpOpen')||'{}')}catch(e){}
+const grpHTML=(name,list,lvl)=>{const key=name;const open=GOPEN[key]!==undefined?GOPEN[key]:(lvl===0);
+  return `<details class="grp g${lvl}" data-g="${key}" ${open?'open':''}><summary><span class="gname">${name}</span><span class="gcnt">${list.flat(2).filter(x=>ITM[x]).length} ítems</span></summary><div class="gbody">${list.map(x=>Array.isArray(x)?grpHTML(x[0],x[1],lvl+1):itHTML(x)).join('')}</div></details>`};
+const placed=new Set(GROUPS.map(g=>g[1]).flat(3));
+$('items').innerHTML=GROUPS.map(g=>grpHTML(g[0],g[1],0)).join('')+(ITEMS.some(i=>!placed.has(i[0]))?grpHTML('Otros',ITEMS.filter(i=>!placed.has(i[0])).map(i=>i[0]),0):'');
+$('items').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.g){GOPEN[d.dataset.g]=d.open;try{localStorage.setItem('grpOpen',JSON.stringify(GOPEN))}catch(e){}}},true);
 function setUI(id){document.querySelector(`[data-n="${id}"]`).value=pct[id];document.querySelector(`[data-r="${id}"]`).value=pct[id]}
 $('items').addEventListener('input',ev=>{const id=ev.target.dataset.r||ev.target.dataset.n;if(!id)return;let v=Math.max(0,Math.min(100,Math.round(+ev.target.value||0)));pct[id]=v;
   if(ev.target.dataset.r)document.querySelector(`[data-n="${id}"]`).value=v;else document.querySelector(`[data-r="${id}"]`).value=v;paint()});
@@ -403,7 +427,8 @@ fetch('modelos.json?v='+Date.now()).then(r=>r.json()).then(m=>{M=m;return Promis
   let rgPrev=null;
   for(const k of ['pintI','pintE'])for(const e of (byItem[k]||[])){
     mkFill(e,mats.pd,3);
-    for(const [pre,ord] of [['rg',1],['rf',2]]){const it2=pre+(k==='pintI'?'I':'E');
+    const lvl=/SUP/.test(e.nombre)?'SUP':/ PA/.test(e.nombre)?'PA':'PB';
+    for(const [pre,ord] of [['rg',1],['rf',2]]){const it2=pre+lvl;
       const r={id:pre.toUpperCase()+'_'+e.id,it:it2,nombre:e.nombre.replace('Pintura',pre==='rg'?'Revoque grueso':'Revoque fino'),piso:e.piso,vol:0,mat:'',k:'r'};
       const mm=new THREE.Mesh(e.mesh.geometry,mats.pp);e.mesh.parent.add(mm);mm.position.copy(e.mesh.position);mm.quaternion.copy(e.mesh.quaternion);mm.scale.copy(e.mesh.scale);
       r.mesh=mm;mm.userData.e=r;r.edge=new THREE.Object3D();mm.add(r.edge);
